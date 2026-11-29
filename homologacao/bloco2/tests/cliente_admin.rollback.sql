@@ -1,0 +1,32 @@
+begin;
+do $t$
+declare dono uuid; outro uuid; operador uuid; emp uuid; ass uuid; pedido uuid; antes jsonb;
+begin
+ select p.id,p.empresa_id,a.id into strict dono,emp,ass from public.perfis p join public.assinaturas a on a.empresa_id=p.empresa_id where p.papel='proprietario' and not exists(select 1 from obrix_admin_hml.operadores o where o.user_id=p.id) and not exists(select 1 from public.obrix_solicitacoes_assinatura s where s.assinatura_id=a.id and s.tipo='cancelamento' and s.status in('em_analise','recebida')) limit 1;
+ select p.id into strict outro from public.perfis p where p.empresa_id<>emp and p.papel='proprietario' and not exists(select 1 from obrix_admin_hml.operadores o where o.user_id=p.id) limit 1;
+ select user_id into strict operador from obrix_admin_hml.operadores limit 1;
+ update public.assinaturas set plano='mensal',status='ativo',provedor_assinatura_id=null,periodo_inicio=now(),periodo_fim=now()+interval '30 days' where id=ass;
+ select to_jsonb(a) into antes from public.assinaturas a where id=ass;
+ set local role authenticated;
+ perform set_config('request.jwt.claim.sub',dono::text,true);
+ insert into public.obrix_solicitacoes_assinatura(user_id,empresa_id,assinatura_id,tipo) values(dono,emp,ass,'cancelamento') returning id into pedido;
+ begin insert into public.obrix_solicitacoes_assinatura(user_id,empresa_id,assinatura_id,tipo) values(dono,emp,ass,'cancelamento');raise exception 'Duplicado'; exception when unique_violation then null; end;
+ begin perform public.obrix_hml_admin_decidir(pedido,'em_analise','Ensaio administrativo'); raise exception 'Decisão por cliente'; exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub',outro::text,true);
+ if exists(select 1 from public.obrix_solicitacoes_assinatura where id=pedido) then raise exception 'Pedido de outra empresa visível'; end if;
+ begin insert into public.obrix_solicitacoes_assinatura(user_id,empresa_id,assinatura_id,tipo) values(outro,emp,ass,'cancelamento');raise exception 'Pedido cruzado aceito'; exception when insufficient_privilege then null; end;
+ begin perform public.obrix_hml_boleto_ler_comprovante(pedido);raise exception 'Arquivo exposto'; exception when insufficient_privilege then null; end;
+ perform set_config('request.jwt.claim.sub',operador::text,true);
+ if not exists(select 1 from public.obrix_hml_admin_listar_v2() where id=pedido and status='recebida') then raise exception 'Pedido ausente no painel'; end if;
+ perform public.obrix_hml_admin_decidir(pedido,'em_analise','Verificação do pedido de teste');
+ begin perform public.obrix_hml_admin_decidir(pedido,'em_analise','Decisão repetida de teste');raise exception 'Decisão duplicada'; exception when raise_exception then if sqlerrm<>'Transição inválida' then raise; end if; end;
+ perform public.obrix_hml_programar_cancelamento(pedido,'Encerramento ao vencer o período contratado');
+ perform public.obrix_hml_programar_cancelamento(pedido,'Encerramento ao vencer o período contratado');
+ perform set_config('request.jwt.claim.sub',dono::text,true);
+ if not exists(select 1 from public.obrix_solicitacoes_assinatura where id=pedido and status='concluida') then raise exception 'Conclusão invisível ao cliente'; end if;
+ begin insert into public.obrix_solicitacoes_assinatura(user_id,empresa_id,assinatura_id,tipo) values(dono,emp,ass,'cancelamento');raise exception 'Novo pedido para o mesmo vencimento'; exception when unique_violation then null; end;
+ reset role;
+ if (select count(*) from obrix_admin_hml.decisoes where solicitacao_id=pedido)<>2 then raise exception 'Histórico inesperado';end if;
+ if (select to_jsonb(a) from public.assinaturas a where id=ass) is distinct from antes then raise exception 'Período alterado';end if;
+end $t$;
+rollback;

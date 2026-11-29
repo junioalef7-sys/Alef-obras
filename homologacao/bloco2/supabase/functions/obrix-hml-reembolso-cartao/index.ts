@@ -3,8 +3,14 @@ import {solicitarEstorno} from './estorno.mjs'
 const HML='https://xavwkfgrnowmusbkbiea.supabase.co'
 const EFI='https://cobrancas-h.api.efipay.com.br'
 const env=(key:string)=>(Deno.env.get(key)||'').trim()
-const resposta=(estado:string,status:number)=>Response.json({estado},{status,headers:{'Cache-Control':'no-store'}})
 Deno.serve(async req=>{
+ const origin=req.headers.get('Origin')||''
+ const cors:Record<string,string>={'Vary':'Origin','Cache-Control':'no-store'}
+ const aceita=/^https:\/\/obrix-restauracao-app-isolado-20261118(?:-[a-z0-9-]+)?-obrix3\.vercel\.app$/.test(origin)
+ if(aceita){cors['Access-Control-Allow-Origin']=origin;cors['Access-Control-Allow-Methods']='POST, OPTIONS';cors['Access-Control-Allow-Headers']='authorization,apikey,x-client-info,content-type'}
+ const resposta=(estado:string,status:number)=>Response.json({estado},{status,headers:cors})
+ if(origin&&!aceita)return resposta('origem_invalida',403)
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors})
  if(req.method!=='POST')return resposta('metodo_invalido',405)
  if(env('SUPABASE_URL').replace(/\/$/,'')!==HML || (env('EFI_COBRANCAS_BASE_URL')||EFI).replace(/\/$/,'')!==EFI) return resposta('ambiente_invalido',503)
  const token=req.headers.get('authorization')||''
