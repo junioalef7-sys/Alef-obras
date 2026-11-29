@@ -182,11 +182,53 @@
         const card=add(list,'article','');card.className='card';card.style.cssText='min-width:0;overflow-wrap:anywhere';add(card,'strong',label(row.tipo)+' — '+label(row.status));add(card,'p','Protocolo: '+row.id);add(card,'p','Cliente: '+(row.nome||'Nome indisponível'));add(card,'p','E-mail: '+(row.email||'Indisponível'));if(row.valor!=null)add(card,'p','Valor do reembolso: '+money(row.valor));add(card,'p',fmtDate(row.criado_em));
         const hist=add(card,'button','Histórico das decisões');hist.type='button';hist.className='btn';
         hist.onclick=async()=>{const h=await sb.rpc('obrix_hml_admin_historico',{p_id:row.id});const prior=card.querySelector('[data-historico]');prior?.remove();const log=add(card,'div','');log.dataset.historico='1';if(h.error){add(log,'p','Histórico indisponível.');return;}for(const d of h.data||[])add(log,'p',fmtDate(d.criado_em)+' — '+label(d.anterior)+' → '+label(d.novo)+': '+d.justificativa);if(!h.data?.length)add(log,'p','Sem decisões registradas.');};
-        if(row.tipo==='reembolso'&&row.status==='em_analise'){
+        if(row.tipo==='reembolso'&&row.status==='em_analise'&&row.metodo==='pix'){
           const retorno=add(card,'p','');retorno.setAttribute('role','status');
           for(const [acao,txt] of [['solicitar','Processar devolução Pix de teste'],['consultar','Consultar devolução Pix de teste']]){
             const btn=add(card,'button',txt);btn.type='button';btn.className='btn';btn.style.cssText='margin:4px 8px 4px 0;max-width:100%;white-space:normal';
-            btn.onclick=async()=>{if(acao==='solicitar'&&!await confirmarAdmin('Enviar devolução exclusivamente à Efí de homologação? Nenhum valor real será devolvido.'))return;btn.disabled=true;retorno.textContent='Consultando...';try{const r=await sb.functions.invoke('obrix-hml-devolucao-pix',{body:{solicitacaoId:row.id,acao}});if(r.error||r.data?.error){let m=r.data?.error;try{if(!m&&r.error?.context instanceof Response)m=(await r.error.context.json()).error;}catch(_){}retorno.textContent=m||'Operação inconclusiva; consulte antes de repetir.';return;}const d=r.data;retorno.textContent='Efí: '+({DEVOLVIDO:'Devolução confirmada',EM_PROCESSAMENTO:'Em processamento',NAO_REALIZADO:'Não realizada'}[d.status]||'Estado indefinido')+' — '+money(d.valor)+' — Somente teste; situação da solicitação não alterada.';}catch(_){retorno.textContent='Operação inconclusiva; consulte antes de repetir.';}finally{btn.disabled=false;}};
+            btn.onclick=async()=>{if(acao==='solicitar'&&!await confirmarAdmin('Enviar devolução exclusivamente à Efí de homologação? Nenhum valor real será devolvido.'))return;btn.disabled=true;retorno.textContent='Consultando...';try{const r=await sb.functions.invoke('obrix-hml-devolucao-pix',{body:{solicitacaoId:row.id,acao}});if(r.error||r.data?.error){let m=r.data?.error;try{if(!m&&r.error?.context instanceof Response)m=(await r.error.context.json()).error;}catch(_){}retorno.textContent=m||'Operação inconclusiva; consulte antes de repetir.';return;}const d=r.data;retorno.textContent='Efí: '+({DEVOLVIDO:'Devolução confirmada',EM_PROCESSAMENTO:'Em processamento',NAO_REALIZADO:'Não realizada'}[d.status]||'Estado indefinido')+' — '+money(d.valor)+' — A situação do pedido será atualizada após a conciliação.';}catch(_){retorno.textContent='Operação inconclusiva; consulte antes de repetir.';}finally{btn.disabled=false;}};
+          }
+        }
+        if(row.tipo==='reembolso' && row.metodo==='cartao' && row.status==='em_analise'){
+          const btn=add(card,'button','Solicitar estorno do cartão em homologação');btn.className='btn';btn.type='button';
+          btn.onclick=async()=>{
+            if(!await confirmarAdmin('Consultar a cobrança na Efí e solicitar o estorno integral se estiver paga?'))return;
+            btn.disabled=true;
+            try{
+              const r=await sb.functions.invoke('obrix-hml-reembolso-cartao',{body:{solicitacaoId:row.id}});
+              msg.textContent=r.data?.estado==='em_processamento'?'Estorno em processamento na Efí.':'Estorno sem confirmação. Consulte a conciliação antes de repetir.';
+            }finally{btn.disabled=false;}
+          };
+        }
+        if(row.tipo==='reembolso' && row.metodo==='boleto' && (row.status==='em_analise'||row.comprovante)){
+          const notice=add(card,'p','');notice.setAttribute('role','status');
+          const controle=(tag,label)=>{const el=add(card,tag,tag==='button'?label:'');el.setAttribute('aria-label',label);if(tag==='button'){el.type='button';el.className='btn';}else el.placeholder=label;return el;};
+          const executar=(botao,fn)=>{botao.onclick=async()=>{botao.disabled=true;try{await fn();}catch(err){notice.textContent=err.message||'Operação indisponível.';}finally{botao.disabled=false;}}};
+          if(row.comprovante){
+            executar(controle('button','Baixar comprovante registrado'),async()=>{
+              const {data,error}=await sb.rpc('obrix_hml_boleto_ler_comprovante',{p_id:row.id});if(error)throw error;
+              const bytes=Uint8Array.from(atob(data.pdf),ch=>ch.charCodeAt(0));
+              const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+              const a=document.createElement('a');a.href=url;a.download='comprovante-'+row.id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+            });
+          }
+          if(row.status==='em_analise'){
+            const ref=controle('input',row.comprovante?'Referência conferida no extrato':'Referência bancária do comprovante');
+            const valor=controle('input','Valor em reais');valor.inputMode='decimal';
+            function parametros(){const m=/^(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(valor.value.trim());if(!m)throw Error('Informe um valor em reais com até duas casas decimais.');return {ref:ref.value.trim(),centavos:Number(m[1])*100+Number((m[2]||'').padEnd(2,'0'))};}
+            if(row.comprovante){
+              executar(controle('button','Conciliar com o extrato'),async()=>{
+                const p=parametros();if(!await confirmarAdmin('Confirma que conferiu no extrato a devolução integral deste boleto ao cliente?'))return;
+                const {error}=await sb.rpc('obrix_hml_boleto_conciliar',{p_id:row.id,p_referencia_extrato:p.ref,p_centavos_extrato:p.centavos});if(error)throw error;await loadRows();
+              });
+            }else{
+              const arquivo=controle('input','Comprovante PDF de até 1 MB');arquivo.type='file';arquivo.accept='application/pdf';
+              executar(controle('button','Registrar comprovante'),async()=>{
+                const p=parametros(),file=arquivo.files[0];if(!file||file.size>1048576)throw Error('Selecione um PDF de até 1 MB.');
+                const pdf=await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result).split(',')[1]);rd.onerror=()=>reject(Error('Falha ao ler o PDF.'));rd.readAsDataURL(file);});
+                const {error}=await sb.rpc('obrix_hml_boleto_comprovante',{p_id:row.id,p_referencia:p.ref,p_centavos:p.centavos,p_pdf:pdf});if(error)throw error;await loadRows();
+              });
+            }
           }
         }
         if(['recebida','em_analise'].includes(row.status)){
@@ -203,7 +245,7 @@
       }
       if(!list.childElementCount)add(list,'p','Nenhuma solicitação encontrada.');
     };
-    async function loadRows(){const res=await sb.rpc('obrix_hml_admin_listar');if(res.error){rows=[];msg.textContent='Consulta indisponível.';render();return;}rows=res.data||[];msg.textContent='Registros carregados: '+rows.length+' (até 500) | Cancelamentos pendentes: '+rows.filter(x=>x.tipo==='cancelamento'&&['recebida','em_analise'].includes(x.status)).length+' | Reembolsos pendentes: '+rows.filter(x=>x.tipo==='reembolso'&&['recebida','em_analise'].includes(x.status)).length;render();}
+    async function loadRows(){const res=await sb.rpc('obrix_hml_admin_listar_v2');if(res.error){rows=[];msg.textContent='Consulta indisponível.';render();return;}rows=res.data||[];msg.textContent='Registros carregados: '+rows.length+' (até 500) | Cancelamentos pendentes: '+rows.filter(x=>x.tipo==='cancelamento'&&['recebida','em_analise'].includes(x.status)).length+' | Reembolsos pendentes: '+rows.filter(x=>x.tipo==='reembolso'&&['recebida','em_analise'].includes(x.status)).length;render();}
     for(const e of [search,filter,start,end])e.addEventListener('input',render);
     await loadRows();
   }

@@ -23,6 +23,7 @@ const ativo=()=>navigator.onLine&&!document.hidden&&!!document.getElementById('a
   !document.getElementById('app').classList.contains('hidden');
 function estaVisivel(mod){const el=secao(mod);return !!el&&!el.classList.contains('hidden')&&ativo()}
 function edicao(mod){const el=secao(mod),f=document.activeElement;
+  if(mod==='assinatura' && (document.querySelector('dialog[open]') || Array.from(el?.querySelectorAll('#assAdminHml article textarea,#assAdminHml article input')||[]).some(input=>input.value)))return true;
   return !!el&&!!f&&el.contains(f)&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName);
 }
 function atualizarAtividades(){
@@ -75,7 +76,7 @@ function agendar(mod,delay=240){
 }
 function onChange(tab,payload){
   atualizarAtividades();
-  const mod=MODULOS[tab];if(mod&&estaVisivel(mod))agendar(mod,mod==='diario'?90:140);
+  const mod=tab==='obrix_solicitacoes_assinatura'?'assinatura':MODULOS[tab];if(mod&&estaVisivel(mod))agendar(mod,mod==='diario'?90:140);
   window.dispatchEvent(new CustomEvent('obrix:modulo-remoto-alterado',{
     detail:{modulo:mod,tabela:tab,tipo:payload?.eventType||'UPDATE'}
   }));
@@ -107,6 +108,12 @@ async function iniciar(){
       ch=ch.on('postgres_changes',{event:'*',schema:'public',table:tab,filter:filtro},
         payload=>onChange(tab,payload));
     });
+    if(window.__OBRIX_HML_PROJECT_REF==='xavwkfgrnowmusbkbiea'){
+      const admin=await sb.rpc('obrix_hml_admin_autorizado');
+      const feed={event:'*',schema:'public',table:'obrix_solicitacoes_assinatura'};
+      if(admin.error||admin.data!==true)feed.filter=filtro;
+      ch=ch.on('postgres_changes',feed,payload=>onChange(feed.table,payload));
+    }
     canalCliente=sb;
     canal=ch.subscribe(status=>{
       if(canal!==ch)return;
