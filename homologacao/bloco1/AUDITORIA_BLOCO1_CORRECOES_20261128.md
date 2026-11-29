@@ -1,9 +1,12 @@
 # OBRIX — Relatório Consolidado das Correções da Auditoria Independente do Bloco 1
 
-- **Data:** 28/11/2026
-- **Branch base:** `test/obrix-legal-20261127` (`5964938c78e379e1d42034c64a2971c687b81cf1`)
+- **Data:** 28/11/2026 – 29/11/2026
+- **Branch base (preservada intacta):** `test/obrix-legal-20261127` (`5964938c78e379e1d42034c64a2971c687b81cf1`)
 - **Branch de entrega:** `audit/obrix-bloco1-correcoes-20261128`
-- **Escopo:** Correções locais e testes de regressão dos 14 achados confirmados da auditoria técnica independente do Bloco 1 (sem push, sem migrações remotas, sem deploy na Vercel e sem alteração no OBRIX oficial).
+- **Commits preservados:**
+  - `d7facc823bee41099c18102e0e5d8fb956973e1e` (`d7facc8`) — correções dos 14 achados + testes de regressão + relatório inicial
+  - `883603e158b329fe9bbd88395c4ff6fd86b0be1c` (`883603e`) — bloqueio de deploy automático da branch na Vercel (`vercel.json`)
+- **Escopo e isolamento:** sem merge com `main` nem com `test/obrix-legal-20261127`, sem migrações remotas, Supabase e Vercel desconectados e OBRIX oficial intocado.
 
 ---
 
@@ -28,41 +31,45 @@
 
 ---
 
-## 2. Resultado Exato dos Testes Locais (Node.js `v22.23.5`, Offline / Sandbox)
+## 2. Resultado Consolidado dos Testes e Comparação com `5964938c`
 
-### A) Suítes `node --test` (14 arquivos — 147 casos)
-- **Aprovados:** **132 casos**
-  - **Bloco 1 (2 arquivos — 100% aprovados):**
-    - `homologacao/bloco1/tests/recebimento.test.mjs`: **33/33**
-    - `homologacao/bloco1/tests/auditoria-bloco1-regressoes.test.mjs`: **20/20**
-  - **Segurança, isolamento e funcionalidades (7 arquivos — 100% aprovados):**
-    - `tests/obrix-preview-backend-isolation.cjs`: **10/10**
-    - `tests/obrix-prepublish-safety-gate.cjs`: **14/14**
-    - `tests/obrix-delete-account-cors.cjs`: **5/5**
-    - `tests/obrix-delete-account-storage.cjs`: **8/8**
-    - `tests/obrix-documentos-viewer.cjs`: **5/5**
-    - `tests/obrix-excluir-conta-fluxo-seguro.cjs`: **20/20**
-    - `tests/progress-without-flicker.cjs`: **1/1**
-  - **Aprovados parciais em 5 suítes legadas fora do Bloco 1:** **16 casos**
-- **Reprovados:** **15 casos** (todos pré-existentes em 5 suítes legadas fora do escopo do Bloco 1, não alteradas):
-  - `tests/obrix-hml-auth-callback-publico.cjs` (0/9 — 9 falhas)
-  - `tests/obrix-pagamento-rpc-frontend.cjs` (4/7 — 3 falhas)
-  - `tests/obras-sem-repintura-sincronizacao.cjs` (3/4 — 1 falha)
-  - `tests/obrix-canonical-domain.test.mjs` (4/5 — 1 falha)
-  - `tests/obrix-sw-fast-versioned.cjs` (5/6 — 1 falha)
+### A) Suítes `node --test` (14 arquivos — 147 casos) e Comparação em Worktree Separado
 
-### B) Scripts standalone em `tests/` (7 arquivos)
-- **Aprovados:** **2 arquivos** (`obrix-desktop-abertura-sem-piscadas-20261114.cjs`, `obrix-startup-duplicate-loader-audit.cjs`)
-- **Reprovados:** **5 arquivos** (`obrix-change-scope.cjs`, `obrix-contraste-temas-20261113.cjs`, `obrix-correcoes-menu-pdf-historico-20261114.cjs`, `obrix-navigation-layout-20261113.cjs`, `obrix-release-guard-20261113.cjs` — guardas de baselines antigos de 13–14/11 fora do Bloco 1)
+| Suíte | Original `5964938c` | Entrega `883603e` | Diagnóstico |
+| :--- | :---: | :---: | :--- |
+| `homologacao/bloco1/tests/recebimento.test.mjs` | `33 pass / 0 fail` | `33 pass / 0 fail` | Bloco 1 — 100% aprovado |
+| `homologacao/bloco1/tests/auditoria-bloco1-regressoes.test.mjs` | *(nova)* | `20 pass / 0 fail` | Regressões dos 14 achados — 100% aprovado |
+| `tests/obrix-preview-backend-isolation.cjs` | `7 pass / 2 fail` | `10 pass / 0 fail` | Corrigido + cobertura C1 |
+| `tests/obrix-prepublish-safety-gate.cjs` | `13 pass / 1 fail` | `14 pass / 0 fail` | Corrigido (CRLF Windows) |
+| 5 suítes de segurança/funcionalidades (`delete-account-*`, `documentos`, `excluir-conta`, `progress`) | `39 pass / 0 fail` | `39 pass / 0 fail` | 100% preservadas |
+| `tests/obrix-hml-auth-callback-publico.cjs` | `0 pass / 9 fail` | `0 pass / 9 fail` | **Preexistente:** suíte de 16/11 obsoleta após callback HML de 23/11 (`obrix-restauracao-app-isolado-20261118`) |
+| `tests/obrix-pagamento-rpc-frontend.cjs` | `4 pass / 3 fail` | `4 pass / 3 fail` | **Preexistente:** módulo de equipe migrado para `obrix_pagar_funcionario_seguro` + ref `xavwkfgrnowmusbkbiea`; mock de 16/11 desatualizado |
+| `tests/obras-sem-repintura-sincronizacao.cjs` | `3 pass / 1 fail` | `3 pass / 1 fail` | **Preexistente:** `obrix-obras-offline.js` passou a exigir `OBRIX_BACKEND.profile()` e `readTable()` em 26/11; mock de 13/11 incompleto |
+| `tests/obrix-canonical-domain.test.mjs` | `4 pass / 1 fail` | `4 pass / 1 fail` | **Preexistente:** `vercel.json` define 2 redirects para `alef-obras.vercel.app` (`/` e `/:path*`), teste espera `1` |
+| `tests/obrix-sw-fast-versioned.cjs` | `5 pass / 1 fail` | `5 pass / 1 fail` | **Preexistente:** cache/offline do SW passaram 100%; linha 92 espera querystring antiga de 14/11 no loader (atualizada em 26/11) |
 
-### C) Verificações sintáticas (`node --check`)
-- **Aprovados:** **17/17** arquivos `.js`/`.mjs`/`.ts` modificados/criados (`0` falhas)
+- **Totais `node --test`:** **132 aprovados**, **15 reprovados** *(100% preexistentes em `5964938c`; zero regressões)*.
 
-### D) Testes não executados localmente (26 arquivos)
-- **21** testes E2E Playwright em `tests/*.cjs` (exigem `playwright@1.62.1` + Chromium/WebKit)
-- **2** testes de integração Supabase JS (`tests/obrix-hml-local-integracao.cjs`, `tests/obrix-e2e-runtime-hml-branch-20261116.mjs` — exigem Docker/Supabase local ou segredo HML)
-- **1** teste SQL transacional (`homologacao/bloco1/tests/liquidacao.rollback.sql` — exige `psql` + Supabase HML conectado)
-- **2** validadores de lock (`.github/scripts/validate-obrix-offline-v3-lock.mjs`, `.github/scripts/validate-obrix-visual-full-lock.mjs` — exigem branch `main` local)
+### B) Scripts standalone em `tests/` (7 arquivos — comparados com `5964938c`)
+- **Aprovados (2/7):** `obrix-desktop-abertura-sem-piscadas-20261114.cjs`, `obrix-startup-duplicate-loader-audit.cjs`.
+- **Reprovados (5/7 — 100% preexistentes em `5964938c`):** `obrix-change-scope.cjs`, `obrix-contraste-temas-20261113.cjs`, `obrix-correcoes-menu-pdf-historico-20261114.cjs`, `obrix-navigation-layout-20261113.cjs`, `obrix-release-guard-20261113.cjs` (guardas de baselines antigos de 13–14/11).
+
+### C) Testes E2E Playwright em ambiente local descartável (`1.62.1`, Chromium + WebKit, 22 arquivos)
+- **Aprovados (12/22):** `piscadas-obras-assinatura.cjs`, `obrix-obras-progresso-sem-oscilacao.cjs`, `rodape-fixo-preservacao.cjs`, `obrix-rodape-escuro-solido-20261114.cjs`, `obrix-rodape-financeiro-estavel-20261114.cjs`, `obrix-menu-tema-performance-20261113.cjs`, `obrix-config-cartoes-sem-vermelho.cjs`, `obrix-central-travamento-banner-20261114.cjs`, `obrix-apagar-neutros-status-horizontal.cjs`, `obrix-contraste-persistente.cjs`, `obrix-instalacao-sem-equipe-e2e-20261114.cjs`, `obrix-instalar-home-premium-20261114.cjs`.
+- **Reprovados / Timeout (10/22 — legados de 13–14/11):** 2 exigiam servidor HTTP externo em `127.0.0.1:8765`, 2 atingiram timeout local de `60s` no runner Windows (`botoes-assinatura-sem-piscadas.cjs` já aprovado em iPhone-WebKit e `progress-without-flicker-browser.cjs`), e 6 falharam em asserções de versões/DOM legadas de 13–14/11.
+
+### D) Validadores de Blindagem (`main` / baselines históricos — referência somente leitura)
+- `.github/scripts/validate-obrix-offline-v3-lock.mjs` (baseline `884b2d8a63a900da7e29aac6f520fa852499313b`) e `.github/scripts/validate-obrix-visual-full-lock.mjs` (baseline `fdbf21975c216f057c8d9afeafdd33ce019f227c`) executados localmente:
+  - **Arquivos protegidos alterados pelos commits desta auditoria (`5964938c..883603e`):** **`0` de 24** (`0/6` offline e `0/18` visuais — `5964==8836:True` em 100% dos 24 arquivos).
+  - As divergências apontadas pelos validadores (3 arquivos offline e 12 arquivos visuais em relação aos baselines históricos antigos) **já existiam integralmente em `5964938c`**.
+
+### E) Verificações sintáticas (`node --check`)
+- **Aprovados:** **17/17** arquivos `.js`/`.mjs`/`.ts` modificados/criados (`0` falhas).
+
+### F) Testes preservados para execução posterior pelo Work (3 arquivos)
+1. `tests/obrix-hml-local-integracao.cjs` (requer Docker Desktop + Supabase local descartável + `psql`)
+2. `tests/obrix-e2e-runtime-hml-branch-20261116.mjs` (requer `OBRIX_HML_E2E_TOKEN` e acesso remoto HML)
+3. `homologacao/bloco1/tests/liquidacao.rollback.sql` (requer `psql` conectado ao banco HML `xavwkfgrnowmusbkbiea`)
 
 ---
 
@@ -75,8 +82,8 @@
 
 ---
 
-## 4. Verificação de Segurança e Alerta de Deploy Vercel
+## 4. Proteção contra Publicação Automática e Segurança
 
-- **`git diff --check`:** aprovado (`exit 0`, sem erros de formatação/conflito).
-- **Varredura de segredos e dados pessoais:** nenhuma credencial, token, certificado ou dado pessoal real encontrado. A única referência de 11 dígitos permanece sendo o pagador fictício oficial do sandbox Efí (`Gorbadoc Oldbuck` / `94271564656`) em `efi-criar-cobranca-link/index.ts`, agora travado em código exclusivamente para `cobrancas-h.api.efipay.com.br`.
-- **Alerta Vercel antes de qualquer `git push`:** `vercel.json` desabilita deploy automático **apenas** para `"test/obrix-legal-20261127": false`. O envio (`push`) de `audit/obrix-bloco1-correcoes-20261128` sem adicioná-la a `git.deploymentEnabled` em `vercel.json` **pode disparar automaticamente implantações de Preview na Vercel** nos projetos conectados ao repositório GitHub `junioalef7-sys/Alef-obras`.
+- **Vercel (`vercel.json`):** `git.deploymentEnabled` bloqueia explicitamente `"test/obrix-legal-20261127": false` e `"audit/obrix-bloco1-correcoes-20261128": false`.
+- **GitHub Actions (25 workflows):** nenhum workflow dispara em `push` para `audit/obrix-bloco1-correcoes-20261128`; `publish-login-safe.yml` (GitHub Pages) dispara somente em `main` e `workflow_dispatch`.
+- **Supabase e Vercel:** mantidos desconectados localmente; zero credenciais, tokens, certificados ou dados pessoais reais expostos.
