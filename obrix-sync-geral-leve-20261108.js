@@ -12,9 +12,9 @@ const MODULOS={
   fornecedores:'estoque',diario_atividades:'diario',diario_equipe:'diario',
   diarios_obra:'diario',fotos_obra:'fotos',relatorio_fotos:'fotos',
   relatorios_fotograficos:'fotos',pagamento_diarias:'equipe',
-  relatorios:'relatorios'
+  relatorios:'relatorios',assinaturas:'assinatura'
 };
-const ELEMENTOS={obras:'obras',orcamentos:'orcamentosMain',notas:'notasMain',documentos:'documentosMain',
+const ELEMENTOS={assinatura:'assinaturaMain',obras:'obras',orcamentos:'orcamentosMain',notas:'notasMain',documentos:'documentosMain',
   estoque:'estoqueMain',diario:'diarioMain',relatorios:'relatoriosMain',equipe:'equipe'};
 let canal=null,canalCliente=null,empresa='',iniciando=false,tentativa=0,retryTimer=0,atividadeTimer=0,ultimaVerificacaoIdentidade=0;
 const timers=new Map(),emCarga=new Set(),pendente=new Set(),ultimaConsulta=new Map(),ultimaTentativa=new Map(),suspensoAte=new Map(),aguardandoFimEdicao=new Set();
@@ -40,6 +40,7 @@ async function atualizar(mod){
   emCarga.add(mod);
   ultimaTentativa.set(mod,Date.now());
   try{
+    if(mod==='assinatura')await window.OBRIX_ASSINATURA?.load?.();
     if(mod==='obras')await window.OBRIX_CORE_OBRAS_SYNC?.();
     if(mod==='orcamentos')await window.OBRIX_ORCAMENTOS?.load?.();
     if(mod==='notas')await window.OBRIX_NOTAS?.load?.();
@@ -109,7 +110,7 @@ async function iniciar(){
     canalCliente=sb;
     canal=ch.subscribe(status=>{
       if(canal!==ch)return;
-      if(status==='SUBSCRIBED'){tentativa=0;atualizarAtividades();if(estaVisivel('diario'))agendar('diario',200);}
+      if(status==='SUBSCRIBED'){if(estaVisivel('assinatura'))agendar('assinatura');tentativa=0;atualizarAtividades();if(estaVisivel('diario'))agendar('diario',200);}
       if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
         desligar();tentativa=Math.min(5,tentativa+1);
         retryTimer=setTimeout(iniciar,Math.min(15000,1000*2**tentativa));
