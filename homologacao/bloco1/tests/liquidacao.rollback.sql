@@ -35,6 +35,20 @@ begin
  elsif fim is distinct from esperado then raise exception 'Vencimento incorreto'; end if;
  r:=public.obrix_hml_liquidar_v1(pag,emp,origem,ref,ref,cents,'BRL',estado);
  if r->>'duplicado'<>'true' or (select periodo_fim from public.assinaturas where id=ass) is distinct from fim then raise exception 'Duplicação'; end if;
+ -- Regressão A3/M3: estorno case-insensitive reverte assinatura não permanente e preserva permanente.
+ perform public.obrix_hml_estado_efi_v1(pag,emp,ref,case when m='pix' then 'devolvido' else 'REFUNDED' end);
+ if not exists(select 1 from public.pagamentos_assinatura where id=pag and status='reembolsado' and revertido_em is not null) then
+   raise exception 'Reversão não registrada em pagamentos_assinatura';
+ end if;
+ if m='boleto' then
+   if not exists(select 1 from public.assinaturas where id=ass and public.assinaturas.plano='permanente' and periodo_fim is null) then
+     raise exception 'Assinatura permanente alterada na reversão';
+   end if;
+ elsif m='pix' then
+   if not exists(select 1 from public.assinaturas where id=ass and status='cancelado' and periodo_fim is null) then
+     raise exception 'Assinatura sem outro pagamento vigente não foi cancelada na reversão';
+   end if;
+ end if;
  end loop;end loop;
 end;
 $test$;

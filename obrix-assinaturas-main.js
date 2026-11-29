@@ -114,10 +114,12 @@
     method.setAttribute('aria-label','Forma de pagamento')
     for(const [value,title] of [['pix','Pix'],['boleto','Boleto por link'],['direto','Boleto direto'],['cartao','Cartão na página da Efí']]){const opt=add(method,'option',title);opt.value=value}
     const start=add(integralBox,'button','Emitir no sandbox');start.type='button';start.className='btn'
+    const verify=add(integralBox,'button','Verificar pagamento no sandbox');verify.type='button';verify.className='btn';verify.hidden=true;verify.style.marginLeft='8px'
     const open=add(integralBox,'a','Abrir cobrança na Efí');open.hidden=true;open.target='_blank';open.rel='noopener noreferrer'
     const note=add(integralBox,'p','Use dados fictícios no ambiente da Efí.');note.setAttribute('role','status')
+    let lastBloco1={id:'',metodo:'',key:''}
     start.onclick=async()=>{
-      start.disabled=true;open.hidden=true
+      start.disabled=true;verify.hidden=true;open.hidden=true
       try{
         const {data:session,error:sessionError}=await sb.auth.getUser()
         if(sessionError||!session.user)throw Error('Entre com sua conta de teste.')
@@ -127,26 +129,53 @@
         const pix=method.value==='pix'
         const body={serie:'bloco1-hml-v1',requestId,plano:period.value,metodo:method.value==='direto'?'boleto':method.value,forma:method.value}
         const {data,error}=await sb.functions.invoke(pix?'efi-criar-pix':'efi-criar-cobranca-link',{body})
-        if(error||!data?.pagamentoId)throw Error('Emissão inconclusiva. Consulte o mesmo pedido antes de repetir.')
+        if(error||!data?.pagamentoId){
+          let errMsg='Emissão inconclusiva. Consulte o mesmo pedido antes de repetir.'
+          try{if(data?.error)errMsg=data.error;else if(error?.context instanceof Response)errMsg=(await error.context.json()).error||errMsg}catch(_){}
+          throw Error(errMsg)
+        }
+        lastBloco1={id:String(data.pagamentoId),metodo:pix?'pix':'cobranca',key}
+        verify.hidden=false
         if(data.checkoutUrl && new URL(data.checkoutUrl).protocol==='https:'){open.href=data.checkoutUrl;open.hidden=false}
         note.textContent='Pedido '+data.pagamentoId+' · '+data.status+(pix?' · A Efí mantém este valor pendente no sandbox.':' · Acompanhe a confirmação no sandbox.')
         if(['aprovado','cancelado','expirado','rejeitado','reembolsado','estornado'].includes(data.status))localStorage.removeItem(key)
       }catch(e){note.textContent=e.message}finally{start.disabled=false}
     }
+    verify.onclick=async()=>{
+      if(!lastBloco1.id)return
+      verify.disabled=true;note.textContent='Conciliando pagamento no sandbox...'
+      try{
+        const fn=lastBloco1.metodo==='pix'?'efi-reconciliar-pix':'efi-reconciliar-cobranca'
+        const {data,error}=await sb.functions.invoke(fn,{body:{pagamentoId:lastBloco1.id}})
+        if(error||data?.error){
+          let m=data?.error
+          try{if(!m&&error?.context instanceof Response)m=(await error.context.json()).error}catch(_){}
+          throw Error(m||'Não foi possível conciliar o pagamento no sandbox.')
+        }
+        if(data.aplicado){
+          if(lastBloco1.key)localStorage.removeItem(lastBloco1.key)
+          note.textContent='Pedido '+lastBloco1.id+' · aprovado · Assinatura atualizada em homologação.'
+          await load()
+        }else{
+          note.textContent='Pedido '+lastBloco1.id+' · status: '+String(data.status||'pendente')+'.'
+          if(['cancelado','expirado','rejeitado','reembolsado','estornado'].includes(data.status)&&lastBloco1.key)localStorage.removeItem(lastBloco1.key)
+        }
+      }catch(e){note.textContent=e.message}finally{verify.disabled=false}
     }
-    const boletoBox=add(box,'div','');add(boletoBox,'h3','Consulta de boletos de homologação');add(boletoBox,'p','Somente cobranças da sua conta. Nenhuma assinatura será ativada.');
-    const boletoSelect=add(boletoBox,'select','');boletoSelect.setAttribute('aria-label','Cobrança de boleto');boletoSelect.style.cssText='max-width:100%;display:block;margin:8px 0';
+    }
+    const boletoBox=add(box,'div','');add(boletoBox,'h3','Consulta de cobranças de homologação');add(boletoBox,'p','Somente cobranças da sua conta em homologação.');
+    const boletoSelect=add(boletoBox,'select','');boletoSelect.setAttribute('aria-label','Cobrança de boleto ou cartão');boletoSelect.style.cssText='max-width:100%;display:block;margin:8px 0';
     const boletoMsg=add(boletoBox,'p','');boletoMsg.setAttribute('role','status');
-    const boletoBtn=add(boletoBox,'button','Consultar boleto na Efí');boletoBtn.type='button';boletoBtn.className='btn';boletoBtn.disabled=true;
+    const boletoBtn=add(boletoBox,'button','Consultar cobrança na Efí');boletoBtn.type='button';boletoBtn.className='btn';boletoBtn.disabled=true;
     try{
       const auth=await sb.auth.getUser();if(auth.error||!auth.data?.user)throw Error('Sessão indisponível.');
       const perfil=await sb.from('perfis').select('empresa_id').eq('id',auth.data.user.id).single();if(perfil.error||!perfil.data?.empresa_id)throw Error('Empresa indisponível.');
-      const pagamentos=await sb.from('pagamentos_assinatura').select('id,plano,valor,provedor_pagamento_id').eq('empresa_id',perfil.data.empresa_id).eq('provedor','efi').eq('metodo','boleto').eq('provedor_recurso_tipo','payment_link').order('criado_em',{ascending:false}).limit(50);
+      const pagamentos=await sb.from('pagamentos_assinatura').select('id,plano,metodo,valor,provedor_pagamento_id,provedor_recurso_tipo').eq('empresa_id',perfil.data.empresa_id).eq('provedor','efi').in('metodo',['boleto','cartao']).in('provedor_recurso_tipo',['payment_link','payment']).order('criado_em',{ascending:false}).limit(50);
       if(pagamentos.error)throw pagamentos.error;
-      for(const p of pagamentos.data||[]){const op=add(boletoSelect,'option',p.provedor_pagamento_id+' — '+p.plano+' — '+money(p.valor));op.value=p.id;}
-      boletoBtn.disabled=!boletoSelect.options.length;boletoMsg.textContent=boletoBtn.disabled?'Nenhum boleto encontrado nesta conta.':'Selecione uma cobrança existente.';
-    }catch(_){boletoMsg.textContent='Não foi possível listar os boletos desta conta.';}
-    boletoBtn.onclick=async()=>{if(!boletoSelect.value)return;boletoBtn.disabled=true;boletoSelect.disabled=true;boletoMsg.textContent='Consultando Efí de homologação...';try{const r=await sb.functions.invoke('efi-reconciliar-cobranca',{body:{pagamentoId:boletoSelect.value}});if(r.error||r.data?.error){let m=r.data?.error;try{if(!m&&r.error?.context instanceof Response)m=(await r.error.context.json()).error;}catch(_){}boletoMsg.textContent=m||'Consulta indisponível.';return;}boletoMsg.textContent='Efí: '+String(r.data.provedorStatus||'indefinido')+' — OBRIX: '+String(r.data.status||'indefinido')+' — Somente leitura; nenhuma assinatura ativada.';}catch(_){boletoMsg.textContent='Consulta indisponível.';}finally{boletoBtn.disabled=false;boletoSelect.disabled=false;}};
+      for(const p of pagamentos.data||[]){const op=add(boletoSelect,'option',p.provedor_pagamento_id+' — '+p.metodo+' — '+p.plano+' — '+money(p.valor));op.value=p.id;}
+      boletoBtn.disabled=!boletoSelect.options.length;boletoMsg.textContent=boletoBtn.disabled?'Nenhuma cobrança encontrada nesta conta.':'Selecione uma cobrança existente.';
+    }catch(_){boletoMsg.textContent='Não foi possível listar as cobranças desta conta.';}
+    boletoBtn.onclick=async()=>{if(!boletoSelect.value)return;boletoBtn.disabled=true;boletoSelect.disabled=true;boletoMsg.textContent='Consultando Efí de homologação...';try{const r=await sb.functions.invoke('efi-reconciliar-cobranca',{body:{pagamentoId:boletoSelect.value}});if(r.error||r.data?.error){let m=r.data?.error;try{if(!m&&r.error?.context instanceof Response)m=(await r.error.context.json()).error;}catch(_){}boletoMsg.textContent=m||'Consulta indisponível.';return;}if(r.data.aplicado){boletoMsg.textContent='Efí: '+String(r.data.provedorStatus||'paid')+' — OBRIX: aprovado — Assinatura atualizada em homologação.';await load();}else{boletoMsg.textContent='Efí: '+String(r.data.provedorStatus||'indefinido')+' — OBRIX: '+String(r.data.status||'indefinido')+(r.data.modo==='somente_leitura'?' — Somente leitura; nenhuma assinatura ativada.':' — Nenhuma assinatura ativada neste status.');}}catch(_){boletoMsg.textContent='Consulta indisponível.';}finally{boletoBtn.disabled=false;boletoSelect.disabled=false;}};
     const refundStatus=add(box,'p','Consultando situação registrada...');refundStatus.setAttribute('role','status');
     const executeRefund=add(box,'button','Executar devolução Pix mensal de teste — R$ 1,00');
     const consultRefund=add(box,'button','Consultar resultado da devolução mensal');

@@ -1,3 +1,26 @@
+export function mapProviderStatus(status) {
+  switch (String(status || '').trim().toLowerCase()) {
+    case 'paid':
+    case 'concluida': return 'aprovado'
+    case 'refunded':
+    case 'devolvido': return 'reembolsado'
+    case 'contested': return 'estornado'
+    case 'canceled':
+    case 'removida_pelo_usuario_recebedor':
+    case 'removida_pelo_psp': return 'cancelado'
+    case 'expired': return 'expirado'
+    case 'unpaid': return 'rejeitado'
+    case 'identified':
+    case 'approved': return 'processando'
+    case 'waiting':
+    case 'link':
+    case 'new':
+    case 'settled':
+    case 'ativa': return 'pendente'
+    default: return null
+  }
+}
+
 export function cents(value) {
   const match = /^(0|[1-9]\d{0,7})(?:\.(\d{1,2}))?$/.exec(String(value))
   if (!match) throw new Error('Valor monetário inválido')

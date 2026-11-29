@@ -61,7 +61,7 @@ Deno.serve(async (req:Request)=>{
   let payload:any
   try{payload=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))}
   catch{return send({ok:false,erro:'json_invalido'},400)}
-  // Somente eventos Pix RECEBIDOS do ensaio de um real.
+  // Somente eventos Pix RECEBIDOS do ensaio de R$ 1,00 ou do Bloco 1 HML (R$ 39,90 / R$ 399,00).
   if(!payload||!Array.isArray(payload.pix)||payload.pix.length<1||payload.pix.length>10)
     return send({ok:false,erro:'evento_nao_suportado'},422)
   const entries:{txid:string,e2e:string,valor:number}[]=[]
@@ -69,10 +69,11 @@ Deno.serve(async (req:Request)=>{
     const txid=String(item?.txid||'')
     const e2e=String(item?.endToEndId||'')
     const valor=String(item?.valor||'')
-    if(!/^obrixhml[0-9a-f]{27}$/.test(txid)||!/^[a-zA-Z0-9]{16,40}$/.test(e2e)||
-       !/^1(?:\.0{1,2})?$/.test(valor))
+    const ensaioValido=/^obrixhml[0-9a-f]{27}$/.test(txid)&&/^1(?:\.0{1,2})?$/.test(valor)
+    const bloco1Valido=/^obrix[0-9a-f]{30}$/.test(txid)&&/^(?:39\.90?|399(?:\.0{1,2})?)$/.test(valor)
+    if((!ensaioValido&&!bloco1Valido)||!/^E[a-zA-Z0-9]{31}$/.test(e2e))
       return send({ok:false,erro:'pix_fora_escopo_ensaio'},422)
-    entries.push({txid,e2e,valor:1})
+    entries.push({txid,e2e,valor:Number(valor)})
   }
   const admin=createClient(serverUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}})
   try{

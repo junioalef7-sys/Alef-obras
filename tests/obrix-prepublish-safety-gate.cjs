@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const read=name=>fs.readFileSync(path.join(root,name),'utf8').replace(/\r\n/g,'\n');
 const sql=read('database/release/obrix_backend_release_candidate_20261116.sql');
 const team=read('obrix-equipe-liquidacao-segura.js');
 const account=read('supabase/functions/obrix-delete-account/account-deletion-workflow.mjs');
