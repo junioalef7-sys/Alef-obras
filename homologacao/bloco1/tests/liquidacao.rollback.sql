@@ -12,6 +12,9 @@ begin
  estado:=case when m='pix' then 'CONCLUIDA' else 'paid' end;
  insert into public.pagamentos_assinatura(empresa_id,assinatura_id,provedor,metodo,plano,valor,idempotency_key,provedor_preferencia_id,provedor_pagamento_id,detalhes)
  values(emp,ass,'efi',m,plano,cents/100.0,gen_random_uuid()::text,ref,ref,'{"serie":"bloco1-hml-v1","homologacao_teste":true}') returning id into pag;
+ update public.pagamentos_assinatura set detalhes=detalhes||'{"simulado":true}'::jsonb where id=pag;
+ begin perform public.obrix_hml_liquidar_v1(pag,emp,origem,ref,ref,cents,'BRL',estado); raise exception 'Simulado aceito'; exception when raise_exception then if sqlerrm<>'Origem ou moeda inválida' then raise; end if; end;
+ update public.pagamentos_assinatura set detalhes=detalhes-'simulado' where id=pag;
  foreach scenario in array array['valor','moeda','origem','empresa','pendente','recusado','cancelado','baixa manual','identificador'] loop
  falhou:=false;
  begin
@@ -35,7 +38,32 @@ begin
  elsif fim is distinct from esperado then raise exception 'Vencimento incorreto'; end if;
  r:=public.obrix_hml_liquidar_v1(pag,emp,origem,ref,ref,cents,'BRL',estado);
  if r->>'duplicado'<>'true' or (select periodo_fim from public.assinaturas where id=ass) is distinct from fim then raise exception 'Duplicação'; end if;
+ if m='pix' then
+ begin perform public.obrix_hml_registrar_devolucoes_pix(pag,gen_random_uuid(),ref,ref,jsonb_build_array(jsonb_build_object('id','r1','status','DEVOLVIDO','centavos',100))); raise exception 'Empresa indevida'; exception when no_data_found then null; end;
+ if public.obrix_hml_registrar_devolucoes_pix(pag,emp,ref,ref,jsonb_build_array(jsonb_build_object('id','r1','status','DEVOLVIDO','centavos',100)))<>'devolucao_parcial' or public.obrix_hml_registrar_devolucoes_pix(pag,emp,ref,ref,jsonb_build_array(jsonb_build_object('id','r1','status','DEVOLVIDO','centavos',100)))<>'devolucao_parcial' then raise exception 'Parcial inválida'; end if;
+ perform public.obrix_hml_registrar_devolucoes_pix(pag,emp,ref,ref,jsonb_build_array(jsonb_build_object('id','r2','status','DEVOLVIDO','centavos',150)));
+ begin perform public.obrix_hml_registrar_devolucoes_pix(pag,emp,ref,ref,jsonb_build_array(jsonb_build_object('id','r1','status','DEVOLVIDO','centavos',106))); raise exception 'Divergência aceita'; exception when raise_exception then if sqlerrm<>'Devolução conflitante' then raise; end if; end;
+ begin perform public.obrix_hml_registrar_devolucoes_pix(pag,emp,ref,ref,jsonb_build_array(jsonb_build_object('id','excesso','status','DEVOLVIDO','centavos',cents+1))); raise exception 'Excesso aceito'; exception when raise_exception then if sqlerrm<>'Devolução excedente' then raise; end if; end;
+ if (select sum(centavos) from private.obrix_hml_pix_devolucoes where pagamento_id=pag)<>250 or (select periodo_fim from public.assinaturas where id=ass) is distinct from fim then raise exception 'Efeito parcial inválido'; end if;
+ if public.obrix_hml_registrar_devolucoes_pix(pag,emp,ref,ref,jsonb_build_array(jsonb_build_object('id','r3','status','DEVOLVIDO','centavos',cents-250)))<>'reembolsado' then raise exception 'Integral inválida'; end if;
+ perform public.obrix_hml_registrar_devolucoes_pix(pag,emp,ref,ref,jsonb_build_array(jsonb_build_object('id','r3','status','DEVOLVIDO','centavos',cents-250)));
+ end if;
+ -- Regressão A3/M3: estorno case-insensitive reverte assinatura não permanente e preserva permanente.
+ perform public.obrix_hml_estado_efi_v1(pag,emp,ref,case when m='pix' then 'devolvido' else 'REFUNDED' end);
+ if not exists(select 1 from public.pagamentos_assinatura where id=pag and status='reembolsado' and revertido_em is not null) then
+   raise exception 'Reversão não registrada em pagamentos_assinatura';
+ end if;
+ if m='boleto' then
+   if not exists(select 1 from public.assinaturas where id=ass and public.assinaturas.plano='permanente' and periodo_fim is null) then
+     raise exception 'Assinatura permanente alterada na reversão';
+   end if;
+ elsif m='pix' then
+   if not exists(select 1 from public.assinaturas where id=ass and status='cancelado' and periodo_fim is null) then
+     raise exception 'Assinatura sem outro pagamento vigente não foi cancelada na reversão';
+   end if;
+ end if;
  end loop;end loop;
 end;
 $test$;
 rollback;
+

@@ -1,0 +1,8 @@
+# Homologação das devoluções Pix e reversões — 29/11/2026
+Projeto xavwkfgrnowmusbkbiea. Migração 20261129055139. Funções efi-reconciliar-pix v5 e obrix-hml-conciliar-bloco1 v3 ativas, arquivos verificados após implantação.
+Ponto de restauração 29c26ecece0e9335c6e66fd18a466508e5141fe4, descendente do frontend 72329c8b.
+33 testes financeiros e 10 casos de classificação passaram. O teste antigo de devolução sem identificador foi executado e rejeitado; sua fixture passou a fornecer o identificador, mantendo a asserção. O SQL anterior, que informava DEVOLVIDO diretamente, foi rejeitado. A versão atual executou os mesmos cenários com evidência individual de devolução. Testes SQL transacionais passaram para 3 métodos e 2 planos, incluindo empresa divergente, bloqueio de simulação, parcial, múltiplas, integral, duplicidade, divergência e excedente. Ensaios adicionais preservaram permanente e período vigente, respeitaram o fim de cancelamento programado e impediram acesso antecipado a período futuro.
+Duas sessões SQL independentes foram disparadas em paralelo contra uma única fixture HML; ambas concluíram. Após os commits: uma devolução, 10 centavos, sem aplicação nem reversão. Fixture removida. Auditoria posterior: zero devoluções de teste persistidas, zero pagamentos Efí aplicados, sem EXECUTE para authenticated.
+Os testes usaram fixtures. Não houve pagamento ou devolução de dinheiro pela Efí.
+Pendentes: autenticação 3DS (Erro 3DS-13336), captura definitiva do cartão, entrega automática da notificação original do boleto e homologação financeira controlada em produção.
+Fonte: https://dev.efipay.com.br/docs/api-pix/gestao-de-pix/

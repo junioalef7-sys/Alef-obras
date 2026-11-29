@@ -1,4 +1,4 @@
-import { syncPix } from '../_shared/recebimento.mjs'
+import { syncPix, cents, confirmedRefunds } from '../_shared/recebimento.mjs'
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 
@@ -34,15 +34,6 @@ async function getCharge(base:string,client:Deno.HttpClient,accessToken:string,t
   const r=await fetch(`${base}/v2/cob/${encodeURIComponent(txid)}`,{client,headers:{Authorization:`Bearer ${accessToken}`,Accept:'application/json'}})
   const d=await r.json().catch(()=>({}))
   return {r,d}
-}
-function refundTotal(d:any){
-  const pix=Array.isArray(d?.pix)?d.pix:[]
-  let total=0
-  for(const p of pix){
-    const ds=Array.isArray(p?.devolucoes)?p.devolucoes:[]
-    for(const dev of ds) if(String(dev?.status||'').toUpperCase()==='DEVOLVIDO') total+=Number(dev?.valor||0)
-  }
-  return total
 }
 
 Deno.serve(async(req:Request)=>{
@@ -82,22 +73,20 @@ Deno.serve(async(req:Request)=>{
     if(!r.ok)return json({error:'Falha ao consultar a cobrança na Efí.',httpStatus:r.status},502)
 
     const providerStatus=String(d?.status||'').toUpperCase()
-    const expected=Number(pagamento.detalhes?.efi_valor_cobrado??pagamento.valor)
-    const returned=Number(d?.valor?.original||0)
-    if(expected.toFixed(2)!==returned.toFixed(2))return json({error:'Valor da cobrança não confere com o pagamento OBRIX.'},409)
-
-    const devolvido=refundTotal(d)
-    const fullRefund=devolvido+0.000001>=expected && devolvido>0
-    let nextStatus=pagamento.status
-    if(fullRefund)nextStatus='reembolsado'
-    else if(providerStatus==='CONCLUIDA')nextStatus='aprovado'
-    else if(providerStatus==='ATIVA')nextStatus='pendente'
-    else if(providerStatus==='REMOVIDA_PELO_USUARIO_RECEBEDOR'||providerStatus==='REMOVIDA_PELO_PSP')nextStatus='cancelado'
-
     if (pagamento.detalhes?.serie === 'bloco1-hml-v1') {
       const status = await syncPix(admin,pagamento,d,required('EFI_PIX_CHAVE'))
       return json({pagamentoId:pagamento.id,status,aplicado:status==='aprovado',homologacao:true})
     }
+    const expected=cents(pagamento.detalhes?.efi_valor_cobrado??pagamento.valor)
+    if(expected!==cents(d?.valor?.original)) return json({error:'Valor divergente'},409)
+    const entries=d?.pix??[]
+    if(!Array.isArray(entries)||entries.length>1) return json({error:'Recebimento inconclusivo'},409)
+    const refunds=confirmedRefunds(entries[0]?.devolucoes??[],expected)
+    let nextStatus=pagamento.status
+    if(refunds.total>0) nextStatus=refunds.total===expected?'reembolsado':'devolucao_parcial'
+    else if(providerStatus==='CONCLUIDA'&&!refunds.pending) nextStatus='aprovado'
+    else if(providerStatus==='ATIVA') nextStatus='pendente'
+    else if(providerStatus.startsWith('REMOVIDA_')) nextStatus='cancelado'
     // HML: consulta e classifica, mas nunca grava nem libera plano.
     return json({pagamentoId:pagamento.id,status:nextStatus,aplicado:false,revertido:false,txid,efiStatus:providerStatus,modo:'somente_leitura',homologacao:true})
   }catch(err){return json({error:err instanceof Error?err.message:String(err)},503)}finally{client?.close()}

@@ -4,6 +4,24 @@ export function cents(value) {
   return Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'))
 }
 
+export function confirmedRefunds(entries, original) {
+  if (!Array.isArray(entries)) throw new Error('Lista de devoluções inválida')
+  const confirmed = new Map()
+  let pending = false
+  for (const entry of entries) {
+    if (entry?.status === 'NAO_REALIZADO') continue
+    if (entry?.status === 'EM_PROCESSAMENTO') { pending = true; continue }
+    if (entry?.status !== 'DEVOLVIDO' || typeof entry.id !== 'string' || !/^[A-Za-z0-9]{1,35}$/.test(entry.id)) throw new Error('Identificação de devolução inválida')
+    const amount = cents(entry.valor)
+    if (!amount || (confirmed.has(entry.id) && confirmed.get(entry.id) !== amount)) throw new Error('Valor de devolução inconsistente')
+    confirmed.set(entry.id, amount)
+  }
+  const total = [...confirmed.values()].reduce((sum, value) => sum + value, 0)
+  if (total > original) throw new Error('Devolução excede o recebimento')
+  const refunds = Array.from(confirmed, ([id, centavos]) => ({id, centavos, status:'DEVOLVIDO'}))
+  return {refunds, total, pending}
+}
+
 export function pixReceipt(payment, charge, receiver) {
   const txid = payment.provedor_preferencia_id
   if (!txid || charge.txid !== txid || !receiver || charge.chave !== receiver ||
@@ -18,10 +36,9 @@ export function pixReceipt(payment, charge, receiver) {
       cents(pix.valor) !== cents(payment.valor) || !Number.isFinite(Date.parse(pix.horario))) {
     throw new Error('Recebimento Pix inválido ou parcial')
   }
-  if (Array.isArray(pix.devolucoes) && pix.devolucoes.some(d => d.status === 'DEVOLVIDO' && cents(d.valor) > 0)) return {refund:true}
-  if (pix.devolucoes !== undefined && (!Array.isArray(pix.devolucoes) || pix.devolucoes.some(d => d.status !== 'NAO_REALIZADO'))) {
-    throw new Error('Pix com devolução requer conciliação')
-  }
+  const {refunds, pending} = confirmedRefunds(pix.devolucoes === undefined ? [] : pix.devolucoes, cents(pix.valor))
+  if (refunds.length) return {refund:true, refunds, e2eid:pix.endToEndId}
+  if (pending) throw new Error('Devolução em processamento')
   return {p_origem:'pix-h',p_cobranca:txid,p_referencia:pix.endToEndId,p_centavos:cents(pix.valor),p_status:charge.status}
 }
 
@@ -50,9 +67,14 @@ export async function state(admin,payment,reference,status){
 }
 export async function syncPix(admin,payment,charge,receiver){
   const receipt=pixReceipt(payment,charge,receiver)
-  if(receipt && !receipt.refund){await settle(admin,payment,receipt);return 'aprovado'}
-  await state(admin,payment,charge.txid,receipt?.refund?'DEVOLVIDO':charge.status)
-  return receipt?.refund?'reembolsado':charge.status==='ATIVA'?'pendente':'cancelado'
+  if(receipt?.refund){
+    const {data,error}=await admin.rpc('obrix_hml_registrar_devolucoes_pix',{p_id:payment.id,p_empresa:payment.empresa_id,p_txid:charge.txid,p_e2eid:receipt.e2eid,p_devolucoes:receipt.refunds})
+    if(error || !['reembolsado','devolucao_parcial'].includes(data)) throw new Error('Falha ao conciliar devoluções')
+    return data
+  }
+  if(receipt){await settle(admin,payment,receipt);return 'aprovado'}
+  await state(admin,payment,charge.txid,charge.status)
+  return charge.status==='ATIVA'?'pendente':'cancelado'
 }
 export async function syncCharge(admin,payment,charge,eventValue){
   const receipt=chargeReceipt(payment,charge,eventValue)
