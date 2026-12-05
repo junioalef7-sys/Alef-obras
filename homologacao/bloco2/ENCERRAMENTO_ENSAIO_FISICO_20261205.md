@@ -1,0 +1,11 @@
+# Aceite físico e restauração • 05/12/2026
+
+Complemento ao [parecer para o Google Antigravity](AUDITORIA_ANTIGRAVITY_20261205.md). Projeto xavwkfgrnowmusbkbiea, versão funcional 8b32f1e4. Protocolo de homologação 81f8f0d4-26fa-402c-8d55-e07f6acb6406.
+
+**Aprovado por observação do usuário:** nas telas abertas do iPhone, Android e computador, Recebida, Em análise e Concluída foram observadas sem recarga manual. A última confirmação foi “Ok” em resposta à pergunta explícita sobre os três aparelhos sem recarga. Atestação humana, sem telemetria individual. A primeira limpeza coincidiu com a resposta sobre Recebida. O mesmo protocolo e o mesmo período temporário foram restabelecidos antes da decisão administrativa. A transição de Em análise para Concluída ocorreu sem interrupção.
+
+**Banco:** duas decisões, em ordem, por meio das funções administrativas. Conclusão manteve a linha da assinatura temporária intacta, com acesso até o vencimento em 29/12/2026. As verificações anteriores de autorização, isolamento e repetição permanecem documentadas nas fixtures; nenhuma suíte foi repetida. Sem cobrança ou devolução.
+
+**Encerramento:** transação restrita aos identificadores do ensaio removeu um agendamento, duas decisões e uma solicitação. Restaurados plano e status de teste e os campos de período originais. Impressão digital da linha restaurada igual à anterior ao ensaio (c4d557866c5168a9473de3fac5bc8a33). Consulta após commit: zero pedidos, decisões e agendamentos para o protocolo, nove pagamentos Efí cadastrados e zero aplicados. Sem exclusão de pagamentos ou de histórico de outros protocolos.
+
+**Parecer:** homologação interna dos cancelamentos mensal e anual, controles de reembolso, isolamento e sincronização física aprovada no alcance descrito nos relatórios. Sem reprovação interna nova. Continuam sem aprovação financeira externa o ciclo Pix de plano elegível, a conciliação de boleto com comprovante bancário efetivo e o estorno de cartão após cobrança paga. Pendências do Bloco 1: 3DS (Retorno 3DS-13372 aberto em 05/12/2026 conforme informado pelo titular), captura definitiva de cartão, entrega automática da notificação original de boleto e homologação financeira controlada em produção. Sem alteração do aplicativo oficial.
