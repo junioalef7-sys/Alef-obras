@@ -1,0 +1,6 @@
+create function obrix_admin_hml.listar() returns table(id uuid,user_id uuid,tipo text,status text,criado_em timestamptz,nome text,email text,valor numeric) language plpgsql stable security definer set search_path='' as $$begin if not obrix_admin_hml.autorizado() then raise exception 'Acesso administrativo negado' using errcode='42501'; end if; return query select s.id,s.user_id,s.tipo,s.status,s.criado_em,p.nome,u.email::text,pg.valor from public.obrix_solicitacoes_assinatura s left join public.perfis p on p.id=s.user_id left join auth.users u on u.id=s.user_id left join public.pagamentos_assinatura pg on pg.id=s.pagamento_id and pg.empresa_id=s.empresa_id order by s.criado_em desc limit 500; end $$;
+revoke all on function obrix_admin_hml.listar() from public,anon;
+grant execute on function obrix_admin_hml.listar() to authenticated;
+create function public.obrix_hml_admin_listar() returns table(id uuid,user_id uuid,tipo text,status text,criado_em timestamptz,nome text,email text,valor numeric) language sql stable security invoker set search_path='' as $$select * from obrix_admin_hml.listar()$$;
+revoke all on function public.obrix_hml_admin_listar() from public,anon;
+grant execute on function public.obrix_hml_admin_listar() to authenticated;

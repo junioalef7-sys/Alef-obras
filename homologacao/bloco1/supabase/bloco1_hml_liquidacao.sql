@@ -1,5 +1,5 @@
 -- Somente no projeto xavwkfgrnowmusbkbiea. A Efí é consultada pelo backend.
-create table private.obrix_hml_liquidacoes_v1 (
+create table if not exists private.obrix_hml_liquidacoes_v1 (
   pagamento_id uuid primary key references public.pagamentos_assinatura(id),
   origem text not null check (origem in ('pix-h','cobrancas-h')),
   referencia text not null,
@@ -10,7 +10,7 @@ create table private.obrix_hml_liquidacoes_v1 (
 alter table private.obrix_hml_liquidacoes_v1 enable row level security;
 revoke all on private.obrix_hml_liquidacoes_v1 from public,anon,authenticated;
 
-create function public.obrix_hml_liquidar_v1(p_id uuid,p_empresa uuid,p_origem text,p_cobranca text,p_referencia text,p_centavos integer,p_moeda text,p_status text)
+create or replace function public.obrix_hml_liquidar_v1(p_id uuid,p_empresa uuid,p_origem text,p_cobranca text,p_referencia text,p_centavos integer,p_moeda text,p_status text)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   pag public.pagamentos_assinatura%rowtype;

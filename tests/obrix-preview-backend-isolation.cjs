@@ -78,20 +78,52 @@ test('cache local apontando ao oficial não contorna isolamento da preview',asyn
 
 test('HTML do OBRIX invalida cache da versão anterior',()=>{
   const html=fs.readFileSync(path.join(__dirname,'..','obrix.html'),'utf8');
-  assert.ok(html.includes('./obrix-backend-adapter.js?v=20261116-preview-hml-isolado2'));
+  assert.match(html,/\.\/obrix-backend-adapter\.js\?v=2026\d{4}-/);
   assert.equal(html.includes('./obrix-backend-adapter.js?v=20261102sessao2'),false);
 });
 
 
 test('HTML injeta configuração de homologação ANTES do backend',()=>{
   const html=fs.readFileSync(path.join(__dirname,'..','obrix.html'),'utf8');
-  const config=html.indexOf('./obrix-hml-config.js?v=20261116-hml1');
-  const backend=html.indexOf('./obrix-backend-adapter.js?v=20261116-preview-hml-isolado2');
+  const config=html.indexOf('./obrix-hml-config.js?v=');
+  const backend=html.indexOf('./obrix-backend-adapter.js?v=');
   assert.ok(config>=0&&backend>config);
   const source=fs.readFileSync(path.join(__dirname,'..','obrix-hml-config.js'),'utf8');
-  assert.ok(source.includes("window.__OBRIX_HML_PROJECT_REF='xnvjqolbvzgozlmuagpi'"));
+  assert.ok(source.includes("window.__OBRIX_HML_PROJECT_REF='xavwkfgrnowmusbkbiea'"));
   assert.equal(source.includes("window.__OBRIX_HML_PROJECT_REF='gnvclctqnwxnjxydzhwc'"),false);
   assert.equal(/eyJ[A-Za-z0-9_-]{40,}|sb_secret_[A-Za-z0-9]{16,}/.test(source),false);
+});
+
+test('obrix-android-inicial e páginas admin também isolam preview contra banco oficial e constam em .vercelignore',async()=>{
+  const androidAdapter=fs.readFileSync(path.join(__dirname,'..','obrix-android-inicial','obrix-backend-adapter.js'),'utf8');
+  const requests=[],clients=[];
+  const windowObj={
+    location:{hostname:PREVIEW},
+    __OBRIX_HML_PROJECT_REF:'',
+    addEventListener(){},
+    supabase:{createClient:(url,key)=>{clients.push({url,key});return {auth:{onAuthStateChange(){}}};}}
+  };
+  vm.runInNewContext(androidAdapter,{
+    window:windowObj,navigator:{onLine:true},
+    document:{getElementById(){return null},documentElement:{dataset:{}}},
+    localStorage:{getItem:()=>null,setItem(){}},
+    fetch:async url=>{requests.push(url);return {ok:true,json:async()=>({url:'https://'+PROD+'.supabase.co',publishableKey:'k'})};},
+    URL,CustomEvent:class {}
+  },{timeout:3000});
+  await assert.rejects(windowObj.OBRIX_BACKEND.init(),/Prévia de testes bloqueada/);
+  assert.equal(requests.length,0);
+  assert.equal(clients.length,0);
+
+  const androidHtml=fs.readFileSync(path.join(__dirname,'..','obrix-android-inicial','obrix.html'),'utf8');
+  const cfgIdx=androidHtml.indexOf('../obrix-hml-config.js?v=');
+  const adpIdx=androidHtml.indexOf('./obrix-backend-adapter.js?v=');
+  assert.ok(cfgIdx>=0&&adpIdx>cfgIdx,'Android HTML deve carregar obrix-hml-config antes do adaptador');
+  assert.equal(androidHtml.includes('./obrix-backend-adapter.js?v=20261102sessao2'),false);
+
+  const vercelIgnore=fs.readFileSync(path.join(__dirname,'..','.vercelignore'),'utf8').split(/\r?\n/).map(s=>s.trim());
+  for(const item of ['homologacao/bloco1/','homologacao/bloco2/','obrix-android-inicial/','obrix-admin.html','obrix-admin.js','obrix-admin-notificacoes.js','fotos-recuperadas.html']){
+    assert.ok(vercelIgnore.includes(item),'.vercelignore deve excluir '+item);
+  }
 });
 
 test('domínio de teste desconhecido não conecta silenciosamente ao oficial',async()=>{

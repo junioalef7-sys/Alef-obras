@@ -23,7 +23,7 @@ const ativo=()=>navigator.onLine&&!document.hidden&&!!document.getElementById('a
   !document.getElementById('app').classList.contains('hidden');
 function estaVisivel(mod){const el=secao(mod);return !!el&&!el.classList.contains('hidden')&&ativo()}
 function edicao(mod){const el=secao(mod),f=document.activeElement;
-  if(mod==='assinatura' && (document.querySelector('dialog[open]') || Array.from(el?.querySelectorAll('#assAdminHml article textarea,#assAdminHml article input')||[]).some(input=>input.value)))return true;
+  if(mod==='assinatura' && document.querySelector('dialog[open]'))return true;
   return !!el&&!!f&&el.contains(f)&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName);
 }
 function atualizarAtividades(){

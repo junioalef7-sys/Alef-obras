@@ -1,0 +1,82 @@
+import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type':'application/json' } })
+}
+function required(name: string) { const value=(Deno.env.get(name)||'').trim(); if(!value) throw new Error(`${name} não configurado.`); return value }
+function pem(name:string) {
+    if(name==='EFI_PIX_CERT_PEM'){
+      const cert=(Deno.env.get(name)||'').trim();
+      if(cert)return cert.replace(/\\n/g,'\n');
+      const b64=(Deno.env.get('EFI_PIX_CERT_B64')||'').trim();
+      if(!b64||!/^[A-Za-z0-9+/]*={0,2}$/.test(b64))throw Error('Certificado sandbox ausente')
+      return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))).trim()
+    }
+    return required(name).replace(/\\n/g,'\n');
+  }
+function baseUrl() { return (Deno.env.get('EFI_PIX_BASE_URL')||'https://pix-h.api.efipay.com.br').replace(/\/$/,'') }
+function makeClient() { return Deno.createHttpClient({ cert:pem('EFI_PIX_CERT_PEM'), key:pem('EFI_PIX_KEY_PEM') }) }
+async function token(base:string,client:Deno.HttpClient){
+  const basic=btoa(`${required('EFI_PIX_CLIENT_ID')}:${required('EFI_PIX_CLIENT_SECRET')}`)
+  const r=await fetch(`${base}/oauth/token`,{method:'POST',client,headers:{Authorization:`Basic ${basic}`,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({grant_type:'client_credentials'})})
+  const d=await r.json().catch(()=>({}))
+  if(!r.ok||!d?.access_token) throw new Error(`Falha na autenticação Efí (${r.status}).`)
+  return String(d.access_token)
+}
+async function getCharge(base:string,client:Deno.HttpClient,accessToken:string,txid:string){
+  const r=await fetch(`${base}/v2/cob/${encodeURIComponent(txid)}`,{client,headers:{Authorization:`Bearer ${accessToken}`,Accept:'application/json'}})
+  const d=await r.json().catch(()=>({}))
+  return {r,d}
+}
+
+
+Deno.serve(async(req:Request)=>{
+ if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders})
+ if(req.method!=='POST')return json({error:'Método não permitido'},405)
+ const url=Deno.env.get('SUPABASE_URL')||'',base='https://pix-h.api.efipay.com.br'
+ if(url!=='https://xavwkfgrnowmusbkbiea.supabase.co'||(Deno.env.get('EFI_PIX_BASE_URL')||'').trim()!==base)return json({error:'Ambiente não autorizado'},503)
+ const bearer=req.headers.get('Authorization')||''
+ if(!/^Bearer \S+$/i.test(bearer))return json({error:'Sessão inválida'},401)
+ let client:Deno.HttpClient|null=null
+ try{
+ const sb=createClient(url,required('SUPABASE_ANON_KEY'),{global:{headers:{Authorization:bearer}},auth:{persistSession:false,autoRefreshToken:false}})
+ const {data:u,error:ue}=await sb.auth.getUser()
+ if(ue||!u.user)return json({error:'Sessão inválida'},401)
+ const {data:ok,error:ae}=await sb.rpc('obrix_hml_admin_autorizado')
+ if(ae||ok!==true)return json({error:'Acesso administrativo negado'},403)
+ const b=await req.json().catch(()=>({}))
+ if(!['executar','consultar','estado'].includes(b.acao))return json({error:'Ação inválida'},400)
+ const admin=createClient(url,required('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}})
+ const {data:row,error:re}=await admin.from('obrix_hml_pix_devolucao_teste').select('*').eq('devolucao_id','__ID_RESERVA_HML__').single()
+ if(re||!row||Number(row.valor)!==1||!/^E[A-Za-z0-9]{31}$/.test(row.e2eid))return json({error:'Reserva mensal indisponível'},409)
+ const {data:pg,error:pe}=await admin.from('pagamentos_assinatura').select('plano,metodo,provedor,detalhes,provedor_preferencia_id').eq('id',row.pagamento_id).single()
+ if(pe||pg?.plano!=='mensal'||pg.metodo!=='pix'||pg.provedor!=='efi'||pg.detalhes?.homologacao_teste!==true||Number(pg.detalhes?.efi_valor_cobrado)!==1)return json({error:'Pagamento de homologação inválido'},409)
+ if(b.acao==='estado')return json({homologacao:true,status:row.status,valor:1,devolucaoId:row.devolucao_id})
+ if(b.acao==='executar'&&row.status!=='preparado')return json({error:'Execução bloqueada: devolução já registrada. Utilize a consulta.'},409)
+ client=makeClient();const access=await token(base,client)
+ const pix='/v2/pix/'+encodeURIComponent(row.e2eid),path=pix+'/devolucao/'+encodeURIComponent(row.devolucao_id)
+ const call=async(path:string,method='GET',body?:unknown)=>{const r=await fetch(base+path,{client,method,redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+access,Accept:'application/json','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});return {r,d:await r.json().catch(()=>({}))}}
+ async function persist(d:any){
+ if(d.id!==row.devolucao_id||Number(d.valor)!==1||!['DEVOLVIDO','EM_PROCESSAMENTO','NAO_REALIZADO'].includes(d.status))return json({error:'Resposta divergente da Efí'},409)
+ const {error}=await admin.from('obrix_hml_pix_devolucao_teste').update({status:d.status}).eq('pagamento_id',row.pagamento_id).in('status',d.status==='DEVOLVIDO'?['preparado','EM_PROCESSAMENTO','DEVOLVIDO']:['preparado','EM_PROCESSAMENTO'])
+ if(error)return json({error:'Retorno recebido, falha no registro; consulte novamente'},503)
+ return json({homologacao:true,status:d.status,valor:1,devolucaoId:row.devolucao_id})
+ }
+ const old=await call(path)
+ if(old.r.ok)return await persist(old.d)
+ if(b.acao==='consultar'||row.status!=='preparado')return json({error:'Devolução ainda não localizada ou consulta inconclusiva (HTTP '+old.r.status+')'},409)
+ if(![400,404].includes(old.r.status)||!String(old.d?.nome||old.d?.type||'').endsWith('devolucao_nao_encontrada'))return json({error:'Consulta prévia inconclusiva (HTTP '+old.r.status+'); envio bloqueado'},409)
+ const original=await call(pix)
+ if(!original.r.ok||original.d.endToEndId!==row.e2eid||original.d.txid!==pg.provedor_preferencia_id||Number(original.d.valor)!==1)return json({error:'Pix original divergente'},409)
+ if(original.d.devolucoes!==undefined&&(!Array.isArray(original.d.devolucoes)||original.d.devolucoes.length))return json({error:'Histórico de devoluções exige revisão'},409)
+ const ret=await call(path,'PUT',{valor:'1.00'})
+ if(ret.r.ok)return await persist(ret.d)
+ return json({error:'Envio não confirmado (HTTP '+ret.r.status+'); consulte o mesmo identificador antes de repetir'},409)
+ }catch{return json({error:'Operação inconclusiva; consulte antes de repetir'},503)}finally{client?.close()}
+})

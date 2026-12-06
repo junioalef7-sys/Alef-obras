@@ -1,5 +1,20 @@
-(()=>{'use strict';
+(()=>{ 'use strict';
 const CONFIG_URL='https://gnvclctqnwxnjxydzhwc.supabase.co/functions/v1/obrix-public-config';
+const OFFICIAL_REF='gnvclctqnwxnjxydzhwc';
+const OFFICIAL_HOSTS=new Set(['alef-obras-obrix3.vercel.app','alef-obras.vercel.app','obrix.junioalef7.workers.dev','junioalef7-sys.github.io']);
+function ehAmbienteNaoOficial(){const host=String(window.location?.hostname||'').toLowerCase();return !OFFICIAL_HOSTS.has(host)}
+function urlConfigSegura(){
+  if(!ehAmbienteNaoOficial())return {url:CONFIG_URL,ref:OFFICIAL_REF};
+  const ref=String(window.__OBRIX_HML_PROJECT_REF||'').trim().toLowerCase();
+  if(!/^[a-z]{20}$/.test(ref)||ref===OFFICIAL_REF)throw new Error('Painel bloqueado fora do domínio oficial: configure um Supabase de homologação isolado.');
+  return {url:'https://'+ref+'.supabase.co/functions/v1/obrix-public-config',ref};
+}
+function validarConfigAmbiente(cfg,ref){
+  if(!cfg?.url||!cfg?.publishableKey)throw new Error('Configuração do OBRIX indisponível.');
+  let hostname;try{hostname=new URL(cfg.url).hostname}catch(_){throw new Error('URL do Supabase inválida.')}
+  if(ehAmbienteNaoOficial()&&hostname!==ref+'.supabase.co')throw new Error('Painel bloqueado: configuração aponta para outro banco de dados.');
+  return cfg;
+}
 let sb=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,7 +24,7 @@ const dtHora=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.ge
 function msgLogin(t=''){const b=$('adminLoginErro');b.textContent=t;b.classList.toggle('hidden',!t)}
 function msgApp(t=''){const b=$('adminErro');b.textContent=t;b.classList.toggle('hidden',!t)}
 function tela(nome){$('adminLogin').classList.add('hidden');$('adminNegado').classList.add('hidden');$('adminApp').classList.add('hidden');$(nome).classList.remove('hidden')}
-async function init(){if(sb)return sb;const r=await fetch(CONFIG_URL,{cache:'no-store'});const cfg=await r.json();if(!r.ok||!cfg?.url||!cfg?.publishableKey)throw new Error('Configuração do OBRIX indisponível.');sb=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return sb}
+async function init(){if(sb)return sb;const {url,ref}=urlConfigSegura();const r=await fetch(url,{cache:'no-store'});const cfg=await r.json();if(!r.ok)throw new Error('Configuração do OBRIX indisponível.');validarConfigAmbiente(cfg,ref);sb=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return sb}
 async function entrar(){const btn=$('adminEntrar');msgLogin('');try{btn.disabled=true;btn.textContent='Entrando...';const c=await init();const email=$('adminEmail').value.trim(),password=$('adminSenha').value;if(!email||!password)throw new Error('Informe e-mail e senha.');const {error}=await c.auth.signInWithPassword({email,password});if(error)throw new Error(traduzErro(error.message));await abrir()}catch(e){msgLogin(e?.message||'Não foi possível entrar.')}finally{btn.disabled=false;btn.textContent='Entrar'}}
 async function sair(){try{const c=await init();await c.auth.signOut()}catch(_){}tela('adminLogin');msgLogin('')}
 function traduzErro(m){const s=String(m||'').toLowerCase();if(s.includes('invalid login credentials'))return 'E-mail ou senha incorretos.';if(s.includes('email not confirmed'))return 'Confirme seu e-mail antes de entrar.';if(s.includes('network')||s.includes('fetch'))return 'Falha de conexão. Verifique a internet e tente novamente.';return 'Não foi possível concluir o acesso. Tente novamente.'}

@@ -1,4 +1,4 @@
-create function public.obrix_hml_estado_efi_v1(p_id uuid,p_empresa uuid,p_cobranca text,p_estado text)
+create or replace function public.obrix_hml_estado_efi_v1(p_id uuid,p_empresa uuid,p_cobranca text,p_estado text)
 returns void language plpgsql security definer set search_path='' as $$
 declare p public.pagamentos_assinatura%rowtype; novo text;
 begin
