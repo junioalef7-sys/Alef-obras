@@ -337,3 +337,5 @@ test('Contrato financeiro preservado: pixReceipt com devoluções e chargeReceip
   const rCob = chargeReceipt({ ...p, metodo: 'cartao' }, { charge_id: 777, custom_id: 'obrix_hml_pag-1', status: 'paid', total: 3990, payment: { method: 'credit_card', paid_value: 3990 } })
   assert.equal(rCob.p_centavos, 3990)
 })
+
+import './ressalvas-finais.mjs'

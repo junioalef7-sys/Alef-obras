@@ -1,14 +1,7 @@
+import { corsHeadersFor } from '../_shared/cors-hml.mjs'
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type':'application/json' } })
-}
 function required(name: string) { const value=(Deno.env.get(name)||'').trim(); if(!value) throw new Error(`${name} não configurado.`); return value }
 function pem(name:string) {
     if(name==='EFI_PIX_CERT_PEM'){
@@ -24,20 +17,27 @@ function baseUrl() { return (Deno.env.get('EFI_PIX_BASE_URL')||'https://pix-h.ap
 function makeClient() { return Deno.createHttpClient({ cert:pem('EFI_PIX_CERT_PEM'), key:pem('EFI_PIX_KEY_PEM') }) }
 async function token(base:string,client:Deno.HttpClient){
   const basic=btoa(`${required('EFI_PIX_CLIENT_ID')}:${required('EFI_PIX_CLIENT_SECRET')}`)
-  const r=await fetch(`${base}/oauth/token`,{method:'POST',client,headers:{Authorization:`Basic ${basic}`,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({grant_type:'client_credentials'})})
+  const r=await fetch(`${base}/oauth/token`,{method:'POST',client,redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:`Basic ${basic}`,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({grant_type:'client_credentials'})})
   const d=await r.json().catch(()=>({}))
   if(!r.ok||!d?.access_token) throw new Error(`Falha na autenticação Efí (${r.status}).`)
   return String(d.access_token)
 }
 async function getCharge(base:string,client:Deno.HttpClient,accessToken:string,txid:string){
-  const r=await fetch(`${base}/v2/cob/${encodeURIComponent(txid)}`,{client,headers:{Authorization:`Bearer ${accessToken}`,Accept:'application/json'}})
+  const r=await fetch(`${base}/v2/cob/${encodeURIComponent(txid)}`,{client,redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:`Bearer ${accessToken}`,Accept:'application/json'}})
   const d=await r.json().catch(()=>({}))
   return {r,d}
 }
 
 
 Deno.serve(async(req:Request)=>{
- if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders})
+  const cors = corsHeadersFor(req)
+  if (!cors) return new Response('Origem não permitida', {
+    status: 403, headers: { 'Vary': 'Origin', 'Cache-Control': 'no-store' },
+  })
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' },
+  })
  if(req.method!=='POST')return json({error:'Método não permitido'},405)
  const url=Deno.env.get('SUPABASE_URL')||'',base='https://pix-h.api.efipay.com.br'
  if(url!=='https://xavwkfgrnowmusbkbiea.supabase.co'||(Deno.env.get('EFI_PIX_BASE_URL')||'').trim()!==base)return json({error:'Ambiente não autorizado'},503)

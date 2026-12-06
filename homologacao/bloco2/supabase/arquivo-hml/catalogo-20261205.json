@@ -1,140 +1,488 @@
 {
   "projeto": "xavwkfgrnowmusbkbiea",
+  "versao": "20261206084708",
+  "esquemas": [
+    {
+      "esquema": "obrix_admin_hml",
+      "dono": "postgres",
+      "permissoes": "{postgres=UC/postgres,authenticated=U/postgres,service_role=U/postgres}"
+    },
+    {
+      "esquema": "private",
+      "dono": "postgres",
+      "permissoes": "{postgres=UC/postgres,authenticated=U/postgres}"
+    },
+    {
+      "esquema": "public",
+      "dono": "pg_database_owner",
+      "permissoes": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}"
+    }
+  ],
+  "dependencias_externas": [
+    "auth.users",
+    "auth.uid()",
+    "auth.role()",
+    "vault.decrypted_secrets",
+    "pg_cron",
+    "supabase_realtime"
+  ],
+  "realtime": [
+    "assinaturas",
+    "obrix_solicitacoes_assinatura"
+  ],
   "tabelas": [
     {
       "esquema": "obrix_admin_hml",
       "tabela": "cancelamentos_programados",
       "rls": true,
       "rls_forcada": false,
+      "dono": "postgres",
       "permissoes": "{postgres=arwdDxtm/postgres}",
       "colunas": [
         {
           "nome": "solicitacao_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "assinatura_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": "{service_role=r/postgres}"
         },
         {
           "nome": "operador_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "registrado_em",
           "tipo": "timestamp with time zone",
           "padrao": "now()",
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": "{service_role=r/postgres}"
         },
         {
           "nome": "acesso_ate",
           "tipo": "timestamp with time zone",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": "{service_role=r/postgres}"
         },
         {
           "nome": "justificativa",
           "tipo": "text",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         }
       ],
       "restricoes": [
         {
           "nome": "cancelamentos_programados_assinatura_id_fkey",
+          "tipo": "f",
           "definicao": "FOREIGN KEY (assinatura_id) REFERENCES assinaturas(id)"
         },
         {
           "nome": "cancelamentos_programados_justificativa_check",
+          "tipo": "c",
           "definicao": "CHECK (((char_length(justificativa) >= 10) AND (char_length(justificativa) <= 2000)))"
         },
         {
           "nome": "cancelamentos_programados_pkey",
+          "tipo": "p",
           "definicao": "PRIMARY KEY (solicitacao_id)"
         },
         {
           "nome": "cancelamentos_programados_solicitacao_id_fkey",
+          "tipo": "f",
           "definicao": "FOREIGN KEY (solicitacao_id) REFERENCES obrix_solicitacoes_assinatura(id)"
         }
       ],
       "indices": [
         "CREATE UNIQUE INDEX cancelamentos_programados_pkey ON obrix_admin_hml.cancelamentos_programados USING btree (solicitacao_id)"
       ],
-      "politicas": null,
-      "gatilhos": null
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "9a70c9de6a50fd1fb1db9e3630772d7a"
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "tabela": "comprovantes_boleto",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "solicitacao_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "pagamento_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "referencia",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "centavos",
+          "tipo": "integer",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "arquivo",
+          "tipo": "bytea",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "sha256",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "operador_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "registrado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "conciliado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "conciliado_por",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "comprovantes_boleto_centavos_check",
+          "tipo": "c",
+          "definicao": "CHECK ((centavos > 0))"
+        },
+        {
+          "nome": "comprovantes_boleto_pagamento_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (pagamento_id) REFERENCES pagamentos_assinatura(id)"
+        },
+        {
+          "nome": "comprovantes_boleto_pagamento_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (pagamento_id)"
+        },
+        {
+          "nome": "comprovantes_boleto_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (solicitacao_id)"
+        },
+        {
+          "nome": "comprovantes_boleto_referencia_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (referencia)"
+        },
+        {
+          "nome": "comprovantes_boleto_sha256_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (sha256)"
+        },
+        {
+          "nome": "comprovantes_boleto_solicitacao_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (solicitacao_id) REFERENCES obrix_solicitacoes_assinatura(id)"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX comprovantes_boleto_pkey ON obrix_admin_hml.comprovantes_boleto USING btree (solicitacao_id)",
+        "CREATE UNIQUE INDEX comprovantes_boleto_pagamento_id_key ON obrix_admin_hml.comprovantes_boleto USING btree (pagamento_id)",
+        "CREATE UNIQUE INDEX comprovantes_boleto_referencia_key ON obrix_admin_hml.comprovantes_boleto USING btree (referencia)",
+        "CREATE UNIQUE INDEX comprovantes_boleto_sha256_key ON obrix_admin_hml.comprovantes_boleto USING btree (sha256)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "9229549a58f796561033c7aa26a4b201"
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "tabela": "confirmacoes_reembolso",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres,service_role=arw/postgres}",
+      "colunas": [
+        {
+          "nome": "solicitacao_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "pagamento_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "devolucao_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "e2eid",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "valor",
+          "tipo": "numeric(12,2)",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "confirmado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "finalizado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "resultado",
+          "tipo": "jsonb",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "confirmacoes_reembolso_devolucao_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (devolucao_id)"
+        },
+        {
+          "nome": "confirmacoes_reembolso_pagamento_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (pagamento_id) REFERENCES pagamentos_assinatura(id)"
+        },
+        {
+          "nome": "confirmacoes_reembolso_pagamento_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (pagamento_id)"
+        },
+        {
+          "nome": "confirmacoes_reembolso_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (solicitacao_id)"
+        },
+        {
+          "nome": "confirmacoes_reembolso_solicitacao_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (solicitacao_id) REFERENCES obrix_solicitacoes_assinatura(id)"
+        },
+        {
+          "nome": "confirmacoes_reembolso_valor_check",
+          "tipo": "c",
+          "definicao": "CHECK ((valor > (0)::numeric))"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX confirmacoes_reembolso_pkey ON obrix_admin_hml.confirmacoes_reembolso USING btree (solicitacao_id)",
+        "CREATE UNIQUE INDEX confirmacoes_reembolso_pagamento_id_key ON obrix_admin_hml.confirmacoes_reembolso USING btree (pagamento_id)",
+        "CREATE UNIQUE INDEX confirmacoes_reembolso_devolucao_id_key ON obrix_admin_hml.confirmacoes_reembolso USING btree (devolucao_id)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "6320f1c6414b25fb89ca8c22a53edc01"
     },
     {
       "esquema": "obrix_admin_hml",
       "tabela": "decisoes",
       "rls": true,
       "rls_forcada": false,
+      "dono": "postgres",
       "permissoes": "{postgres=arwdDxtm/postgres,authenticated=r/postgres,service_role=a/postgres}",
       "colunas": [
         {
           "nome": "id",
           "tipo": "uuid",
           "padrao": "gen_random_uuid()",
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "solicitacao_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "operador_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "anterior",
           "tipo": "text",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "novo",
           "tipo": "text",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "justificativa",
           "tipo": "text",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "criado_em",
           "tipo": "timestamp with time zone",
           "padrao": "now()",
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         }
       ],
       "restricoes": [
         {
           "nome": "decisoes_pkey",
+          "tipo": "p",
           "definicao": "PRIMARY KEY (id)"
         },
         {
           "nome": "decisoes_solicitacao_id_fkey",
+          "tipo": "f",
           "definicao": "FOREIGN KEY (solicitacao_id) REFERENCES obrix_solicitacoes_assinatura(id)"
         }
       ],
       "indices": [
         "CREATE UNIQUE INDEX decisoes_pkey ON obrix_admin_hml.decisoes USING btree (id)"
       ],
+      "gatilhos": [],
       "politicas": [
         {
           "nome": "admin_decisoes_leitura",
+          "modo": "PERMISSIVE",
           "papeis": [
             "authenticated"
           ],
@@ -143,220 +491,1536 @@
           "operacao": "SELECT"
         }
       ],
-      "gatilhos": null
+      "md5_definicao": "2175eac12f682291a16027c8d6a7b61f"
     },
     {
       "esquema": "obrix_admin_hml",
       "tabela": "devolucoes_pix",
       "rls": true,
       "rls_forcada": false,
+      "dono": "postgres",
       "permissoes": "{postgres=arwdDxtm/postgres,service_role=r/postgres}",
       "colunas": [
         {
           "nome": "solicitacao_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "pagamento_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "devolucao_id",
           "tipo": "text",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "e2eid",
           "tipo": "text",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "valor",
           "tipo": "numeric(12,2)",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "operador_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "criado_em",
           "tipo": "timestamp with time zone",
           "padrao": "now()",
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         }
       ],
       "restricoes": [
         {
           "nome": "devolucoes_pix_devolucao_id_check",
+          "tipo": "c",
           "definicao": "CHECK ((devolucao_id ~ '^[a-zA-Z0-9]{1,35}$'::text))"
         },
         {
           "nome": "devolucoes_pix_devolucao_id_key",
+          "tipo": "u",
           "definicao": "UNIQUE (devolucao_id)"
         },
         {
           "nome": "devolucoes_pix_pagamento_id_fkey",
+          "tipo": "f",
           "definicao": "FOREIGN KEY (pagamento_id) REFERENCES pagamentos_assinatura(id)"
         },
         {
           "nome": "devolucoes_pix_pagamento_id_key",
+          "tipo": "u",
           "definicao": "UNIQUE (pagamento_id)"
         },
         {
           "nome": "devolucoes_pix_pkey",
+          "tipo": "p",
           "definicao": "PRIMARY KEY (solicitacao_id)"
         },
         {
           "nome": "devolucoes_pix_solicitacao_id_fkey",
+          "tipo": "f",
           "definicao": "FOREIGN KEY (solicitacao_id) REFERENCES obrix_solicitacoes_assinatura(id)"
         },
         {
           "nome": "devolucoes_pix_valor_check",
+          "tipo": "c",
           "definicao": "CHECK ((valor > (0)::numeric))"
         }
       ],
       "indices": [
-        "CREATE UNIQUE INDEX devolucoes_pix_devolucao_id_key ON obrix_admin_hml.devolucoes_pix USING btree (devolucao_id)",
+        "CREATE UNIQUE INDEX devolucoes_pix_pkey ON obrix_admin_hml.devolucoes_pix USING btree (solicitacao_id)",
         "CREATE UNIQUE INDEX devolucoes_pix_pagamento_id_key ON obrix_admin_hml.devolucoes_pix USING btree (pagamento_id)",
-        "CREATE UNIQUE INDEX devolucoes_pix_pkey ON obrix_admin_hml.devolucoes_pix USING btree (solicitacao_id)"
+        "CREATE UNIQUE INDEX devolucoes_pix_devolucao_id_key ON obrix_admin_hml.devolucoes_pix USING btree (devolucao_id)"
       ],
-      "politicas": null,
-      "gatilhos": null
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "95e43e0fb07013a892391388c6fa4f8b"
     },
     {
       "esquema": "obrix_admin_hml",
       "tabela": "operadores",
       "rls": true,
       "rls_forcada": false,
+      "dono": "postgres",
       "permissoes": "{postgres=arwdDxtm/postgres}",
       "colunas": [
         {
           "nome": "user_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         }
       ],
       "restricoes": [
         {
           "nome": "operadores_pkey",
+          "tipo": "p",
           "definicao": "PRIMARY KEY (user_id)"
         },
         {
           "nome": "operadores_user_id_fkey",
+          "tipo": "f",
           "definicao": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
         }
       ],
       "indices": [
         "CREATE UNIQUE INDEX operadores_pkey ON obrix_admin_hml.operadores USING btree (user_id)"
       ],
-      "politicas": null,
-      "gatilhos": null
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "209261418933e41ef476cfb5fd17917e"
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "tabela": "pendencias_conciliacao",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "id",
+          "tipo": "uuid",
+          "padrao": "gen_random_uuid()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "assinatura_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "motivo",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "referencia_fim",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "resolvido_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "pendencias_conciliacao_assinatura_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (assinatura_id) REFERENCES assinaturas(id)"
+        },
+        {
+          "nome": "pendencias_conciliacao_assinatura_id_motivo_referencia_fim_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (assinatura_id, motivo, referencia_fim)"
+        },
+        {
+          "nome": "pendencias_conciliacao_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (id)"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX pendencias_conciliacao_pkey ON obrix_admin_hml.pendencias_conciliacao USING btree (id)",
+        "CREATE UNIQUE INDEX pendencias_conciliacao_assinatura_id_motivo_referencia_fim_key ON obrix_admin_hml.pendencias_conciliacao USING btree (assinatura_id, motivo, referencia_fim)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "1cfb15d8ad5121a6d6bca3dd0d31115b"
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "tabela": "reservas_reembolso_cobrancas",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "pagamento_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "solicitacao_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "operador_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "metodo",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "centavos",
+          "tipo": "integer",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "cobranca_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "envio_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "envio_operador_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "reservas_reembolso_cobrancas_centavos_check",
+          "tipo": "c",
+          "definicao": "CHECK ((centavos > 0))"
+        },
+        {
+          "nome": "reservas_reembolso_cobrancas_cobranca_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (cobranca_id)"
+        },
+        {
+          "nome": "reservas_reembolso_cobrancas_metodo_check",
+          "tipo": "c",
+          "definicao": "CHECK ((metodo = ANY (ARRAY['boleto'::text, 'cartao'::text])))"
+        },
+        {
+          "nome": "reservas_reembolso_cobrancas_pagamento_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (pagamento_id) REFERENCES pagamentos_assinatura(id)"
+        },
+        {
+          "nome": "reservas_reembolso_cobrancas_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (pagamento_id)"
+        },
+        {
+          "nome": "reservas_reembolso_cobrancas_solicitacao_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (solicitacao_id) REFERENCES obrix_solicitacoes_assinatura(id)"
+        },
+        {
+          "nome": "reservas_reembolso_cobrancas_solicitacao_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (solicitacao_id)"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX reservas_reembolso_cobrancas_pkey ON obrix_admin_hml.reservas_reembolso_cobrancas USING btree (pagamento_id)",
+        "CREATE UNIQUE INDEX reservas_reembolso_cobrancas_solicitacao_id_key ON obrix_admin_hml.reservas_reembolso_cobrancas USING btree (solicitacao_id)",
+        "CREATE UNIQUE INDEX reservas_reembolso_cobrancas_cobranca_id_key ON obrix_admin_hml.reservas_reembolso_cobrancas USING btree (cobranca_id)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "f321bc196b4f686c58950176138a17fd"
+    },
+    {
+      "esquema": "private",
+      "tabela": "obrix_hml_efi_cobrancas_inbox",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "token",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "recebido_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "ultima_tentativa_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "tentativas",
+          "tipo": "integer",
+          "padrao": "0",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "processado",
+          "tipo": "boolean",
+          "padrao": "false",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "processado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "erro",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "obrix_hml_efi_cobrancas_inbox_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (token)"
+        },
+        {
+          "nome": "obrix_hml_efi_cobrancas_inbox_tentativas_check",
+          "tipo": "c",
+          "definicao": "CHECK ((tentativas >= 0))"
+        },
+        {
+          "nome": "obrix_hml_efi_cobrancas_inbox_token_check",
+          "tipo": "c",
+          "definicao": "CHECK (((char_length(token) >= 8) AND (char_length(token) <= 320)))"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX obrix_hml_efi_cobrancas_inbox_pkey ON private.obrix_hml_efi_cobrancas_inbox USING btree (token)",
+        "CREATE INDEX obrix_hml_efi_inbox_pending ON private.obrix_hml_efi_cobrancas_inbox USING btree (recebido_em) WHERE (processado IS FALSE)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "58ba5b0a51b2a6ee66a40d10276888b5"
+    },
+    {
+      "esquema": "private",
+      "tabela": "obrix_hml_liquidacoes_v1",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "pagamento_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "origem",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "referencia",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "valor_centavos",
+          "tipo": "integer",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "confirmado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "obrix_hml_liquidacoes_v1_origem_check",
+          "tipo": "c",
+          "definicao": "CHECK ((origem = ANY (ARRAY['pix-h'::text, 'cobrancas-h'::text])))"
+        },
+        {
+          "nome": "obrix_hml_liquidacoes_v1_origem_referencia_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (origem, referencia)"
+        },
+        {
+          "nome": "obrix_hml_liquidacoes_v1_pagamento_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (pagamento_id) REFERENCES pagamentos_assinatura(id)"
+        },
+        {
+          "nome": "obrix_hml_liquidacoes_v1_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (pagamento_id)"
+        },
+        {
+          "nome": "obrix_hml_liquidacoes_v1_valor_centavos_check",
+          "tipo": "c",
+          "definicao": "CHECK ((valor_centavos = ANY (ARRAY[3990, 39900])))"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX obrix_hml_liquidacoes_v1_pkey ON private.obrix_hml_liquidacoes_v1 USING btree (pagamento_id)",
+        "CREATE UNIQUE INDEX obrix_hml_liquidacoes_v1_origem_referencia_key ON private.obrix_hml_liquidacoes_v1 USING btree (origem, referencia)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "80f1731a9573dfcc669ff01416fe4161"
+    },
+    {
+      "esquema": "private",
+      "tabela": "obrix_hml_pix_devolucoes",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "pagamento_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "devolucao_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "e2eid",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "centavos",
+          "tipo": "integer",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "registrado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "obrix_hml_pix_devolucoes_centavos_check",
+          "tipo": "c",
+          "definicao": "CHECK ((centavos > 0))"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucoes_devolucao_id_check",
+          "tipo": "c",
+          "definicao": "CHECK ((devolucao_id ~ '^[A-Za-z0-9]{1,35}$'::text))"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucoes_e2eid_check",
+          "tipo": "c",
+          "definicao": "CHECK ((e2eid ~ '^E[A-Za-z0-9]{31}$'::text))"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucoes_e2eid_devolucao_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (e2eid, devolucao_id)"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucoes_pagamento_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (pagamento_id) REFERENCES pagamentos_assinatura(id)"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucoes_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (pagamento_id, devolucao_id)"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX obrix_hml_pix_devolucoes_pkey ON private.obrix_hml_pix_devolucoes USING btree (pagamento_id, devolucao_id)",
+        "CREATE UNIQUE INDEX obrix_hml_pix_devolucoes_e2eid_devolucao_id_key ON private.obrix_hml_pix_devolucoes USING btree (e2eid, devolucao_id)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "fb898b260fac0f40d7a48dcb822c6792"
+    },
+    {
+      "esquema": "private",
+      "tabela": "pagamento_eventos",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "id",
+          "tipo": "uuid",
+          "padrao": "gen_random_uuid()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "pagamento_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "provedor",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "evento_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "tipo",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "payload",
+          "tipo": "jsonb",
+          "padrao": "'{}'::jsonb",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "processado",
+          "tipo": "boolean",
+          "padrao": "false",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "erro",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "recebido_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "processado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "pagamento_eventos_pagamento_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (pagamento_id) REFERENCES pagamentos_assinatura(id) ON DELETE SET NULL"
+        },
+        {
+          "nome": "pagamento_eventos_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (id)"
+        },
+        {
+          "nome": "pagamento_eventos_provedor_evento_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (provedor, evento_id)"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX pagamento_eventos_pkey ON private.pagamento_eventos USING btree (id)",
+        "CREATE UNIQUE INDEX pagamento_eventos_provedor_evento_id_key ON private.pagamento_eventos USING btree (provedor, evento_id)",
+        "CREATE INDEX pagamento_eventos_pagamento_fk_idx ON private.pagamento_eventos USING btree (pagamento_id)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "de37bd4fe7afb33a403da909afc84e2a"
     },
     {
       "esquema": "public",
-      "tabela": "obrix_solicitacoes_assinatura",
+      "tabela": "assinaturas",
       "rls": true,
       "rls_forcada": false,
+      "dono": "postgres",
       "permissoes": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
       "colunas": [
         {
           "nome": "id",
           "tipo": "uuid",
           "padrao": "gen_random_uuid()",
-          "obrigatoria": true
-        },
-        {
-          "nome": "user_id",
-          "tipo": "uuid",
-          "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "empresa_id",
           "tipo": "uuid",
           "padrao": null,
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
-          "nome": "assinatura_id",
-          "tipo": "uuid",
-          "padrao": null,
-          "obrigatoria": true
-        },
-        {
-          "nome": "pagamento_id",
-          "tipo": "uuid",
-          "padrao": null,
-          "obrigatoria": false
-        },
-        {
-          "nome": "tipo",
+          "nome": "plano",
           "tipo": "text",
-          "padrao": null,
-          "obrigatoria": true
+          "padrao": "'teste'::text",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "status",
           "tipo": "text",
-          "padrao": "'recebida'::text",
-          "obrigatoria": true
+          "padrao": "'teste'::text",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "trial_inicio",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "trial_fim",
+          "tipo": "timestamp with time zone",
+          "padrao": "(now() + '7 days'::interval)",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "periodo_inicio",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "periodo_fim",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "provedor_pagamento",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "provedor_cliente_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "provedor_assinatura_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         },
         {
           "nome": "criado_em",
           "tipo": "timestamp with time zone",
           "padrao": "now()",
-          "obrigatoria": true
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "atualizado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "trial_iniciado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "assinaturas_check",
+          "tipo": "c",
+          "definicao": "CHECK ((trial_fim >= trial_inicio))"
+        },
+        {
+          "nome": "assinaturas_check1",
+          "tipo": "c",
+          "definicao": "CHECK (((periodo_fim IS NULL) OR (periodo_inicio IS NULL) OR (periodo_fim >= periodo_inicio)))"
+        },
+        {
+          "nome": "assinaturas_empresa_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (empresa_id) REFERENCES empresas(id) ON DELETE CASCADE"
+        },
+        {
+          "nome": "assinaturas_empresa_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (empresa_id)"
+        },
+        {
+          "nome": "assinaturas_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (id)"
+        },
+        {
+          "nome": "assinaturas_plano_check",
+          "tipo": "c",
+          "definicao": "CHECK ((plano = ANY (ARRAY['teste'::text, 'mensal'::text, 'anual'::text, 'permanente'::text])))"
+        },
+        {
+          "nome": "assinaturas_status_check",
+          "tipo": "c",
+          "definicao": "CHECK ((status = ANY (ARRAY['teste'::text, 'ativo'::text, 'vencido'::text, 'cancelado'::text, 'inadimplente'::text])))"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX assinaturas_pkey ON public.assinaturas USING btree (id)",
+        "CREATE UNIQUE INDEX assinaturas_empresa_id_key ON public.assinaturas USING btree (empresa_id)",
+        "CREATE INDEX assinaturas_status_idx ON public.assinaturas USING btree (status)"
+      ],
+      "gatilhos": [],
+      "politicas": [
+        {
+          "nome": "assinatura_ver_empresa",
+          "modo": "PERMISSIVE",
+          "papeis": [
+            "authenticated"
+          ],
+          "usando": "(empresa_id = ( SELECT p.empresa_id\n   FROM perfis p\n  WHERE (p.id = ( SELECT auth.uid() AS uid))))",
+          "checagem": null,
+          "operacao": "SELECT"
+        }
+      ],
+      "md5_definicao": "606d9e4abc73e17098ed408752f64bec"
+    },
+    {
+      "esquema": "public",
+      "tabela": "empresas",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "id",
+          "tipo": "uuid",
+          "padrao": "gen_random_uuid()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "nome",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "atualizado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "empresas_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (id)"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX empresas_pkey ON public.empresas USING btree (id)"
+      ],
+      "gatilhos": [],
+      "politicas": [
+        {
+          "nome": "empresa_ver_propria",
+          "modo": "PERMISSIVE",
+          "papeis": [
+            "authenticated"
+          ],
+          "usando": "(id = ( SELECT p.empresa_id\n   FROM perfis p\n  WHERE (p.id = ( SELECT auth.uid() AS uid))))",
+          "checagem": null,
+          "operacao": "SELECT"
+        }
+      ],
+      "md5_definicao": "f30b0c094f16d9debd5658be4ad5f479"
+    },
+    {
+      "esquema": "public",
+      "tabela": "obrix_hml_efi_cartao_ensaio",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "id",
+          "tipo": "integer",
+          "padrao": "1",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "estado",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "charge_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "total_centavos",
+          "tipo": "integer",
+          "padrao": "3990",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "status_efi",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "atualizado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "obrix_hml_efi_cartao_ensaio_charge_id_check",
+          "tipo": "c",
+          "definicao": "CHECK (((charge_id IS NULL) OR (charge_id ~ '^[0-9]{1,20}$'::text)))"
+        },
+        {
+          "nome": "obrix_hml_efi_cartao_ensaio_charge_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (charge_id)"
+        },
+        {
+          "nome": "obrix_hml_efi_cartao_ensaio_estado_check",
+          "tipo": "c",
+          "definicao": "CHECK ((estado = ANY (ARRAY['criando'::text, 'criada'::text, 'erro_efi'::text, 'inconclusiva'::text])))"
+        },
+        {
+          "nome": "obrix_hml_efi_cartao_ensaio_id_check",
+          "tipo": "c",
+          "definicao": "CHECK ((id = 1))"
+        },
+        {
+          "nome": "obrix_hml_efi_cartao_ensaio_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (id)"
+        },
+        {
+          "nome": "obrix_hml_efi_cartao_ensaio_total_centavos_check",
+          "tipo": "c",
+          "definicao": "CHECK ((total_centavos = 3990))"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX obrix_hml_efi_cartao_ensaio_pkey ON public.obrix_hml_efi_cartao_ensaio USING btree (id)",
+        "CREATE UNIQUE INDEX obrix_hml_efi_cartao_ensaio_charge_id_key ON public.obrix_hml_efi_cartao_ensaio USING btree (charge_id)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "2c0dc4fbb0179a280c70955c58c01453"
+    },
+    {
+      "esquema": "public",
+      "tabela": "obrix_hml_efi_link_ensaio",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "id",
+          "tipo": "integer",
+          "padrao": "1",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "estado",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "charge_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "total_centavos",
+          "tipo": "integer",
+          "padrao": "3990",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "status_efi",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "atualizado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "obrix_hml_efi_link_ensaio_charge_id_check",
+          "tipo": "c",
+          "definicao": "CHECK (((charge_id IS NULL) OR (charge_id ~ '^[0-9]{1,20}$'::text)))"
+        },
+        {
+          "nome": "obrix_hml_efi_link_ensaio_charge_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (charge_id)"
+        },
+        {
+          "nome": "obrix_hml_efi_link_ensaio_estado_check",
+          "tipo": "c",
+          "definicao": "CHECK ((estado = ANY (ARRAY['criando'::text, 'criada'::text, 'inconclusiva'::text, 'erro_efi'::text])))"
+        },
+        {
+          "nome": "obrix_hml_efi_link_ensaio_id_check",
+          "tipo": "c",
+          "definicao": "CHECK ((id = 1))"
+        },
+        {
+          "nome": "obrix_hml_efi_link_ensaio_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (id)"
+        },
+        {
+          "nome": "obrix_hml_efi_link_ensaio_total_centavos_check",
+          "tipo": "c",
+          "definicao": "CHECK ((total_centavos = 3990))"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX obrix_hml_efi_link_ensaio_pkey ON public.obrix_hml_efi_link_ensaio USING btree (id)",
+        "CREATE UNIQUE INDEX obrix_hml_efi_link_ensaio_charge_id_key ON public.obrix_hml_efi_link_ensaio USING btree (charge_id)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "c4882630b2f7a8b67e222a0b9b3634c4"
+    },
+    {
+      "esquema": "public",
+      "tabela": "obrix_hml_pix_devolucao_teste",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+      "colunas": [
+        {
+          "nome": "pagamento_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "e2eid",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "devolucao_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "valor",
+          "tipo": "numeric(12,2)",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "operador_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "status",
+          "tipo": "text",
+          "padrao": "'preparado'::text",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "obrix_hml_pix_devolucao_teste_devolucao_id_check",
+          "tipo": "c",
+          "definicao": "CHECK ((devolucao_id ~ '^[a-zA-Z0-9]{1,35}$'::text))"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucao_teste_devolucao_id_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (devolucao_id)"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucao_teste_e2eid_check",
+          "tipo": "c",
+          "definicao": "CHECK ((e2eid ~ '^E[A-Za-z0-9]{31}$'::text))"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucao_teste_e2eid_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (e2eid)"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucao_teste_operador_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (operador_id) REFERENCES auth.users(id)"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucao_teste_pagamento_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (pagamento_id) REFERENCES pagamentos_assinatura(id)"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucao_teste_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (pagamento_id)"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucao_teste_status_check",
+          "tipo": "c",
+          "definicao": "CHECK ((status = ANY (ARRAY['preparado'::text, 'EM_PROCESSAMENTO'::text, 'DEVOLVIDO'::text, 'NAO_REALIZADO'::text])))"
+        },
+        {
+          "nome": "obrix_hml_pix_devolucao_teste_valor_check",
+          "tipo": "c",
+          "definicao": "CHECK ((valor = 1.00))"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX obrix_hml_pix_devolucao_teste_pkey ON public.obrix_hml_pix_devolucao_teste USING btree (pagamento_id)",
+        "CREATE UNIQUE INDEX obrix_hml_pix_devolucao_teste_e2eid_key ON public.obrix_hml_pix_devolucao_teste USING btree (e2eid)",
+        "CREATE UNIQUE INDEX obrix_hml_pix_devolucao_teste_devolucao_id_key ON public.obrix_hml_pix_devolucao_teste USING btree (devolucao_id)"
+      ],
+      "gatilhos": [],
+      "politicas": [],
+      "md5_definicao": "3b08dc1b51c3c88af7ec38298add32d1"
+    },
+    {
+      "esquema": "public",
+      "tabela": "obrix_solicitacoes_assinatura",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+      "colunas": [
+        {
+          "nome": "id",
+          "tipo": "uuid",
+          "padrao": "gen_random_uuid()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "user_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": "{authenticated=a/postgres}"
+        },
+        {
+          "nome": "empresa_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": "{authenticated=a/postgres}"
+        },
+        {
+          "nome": "assinatura_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": "{authenticated=a/postgres}"
+        },
+        {
+          "nome": "pagamento_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": "{authenticated=a/postgres}"
+        },
+        {
+          "nome": "tipo",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": "{authenticated=a/postgres}"
+        },
+        {
+          "nome": "status",
+          "tipo": "text",
+          "padrao": "'recebida'::text",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
         }
       ],
       "restricoes": [
         {
           "nome": "obrix_solicitacoes_assinatura_assinatura_id_fkey",
+          "tipo": "f",
           "definicao": "FOREIGN KEY (assinatura_id) REFERENCES assinaturas(id)"
         },
         {
           "nome": "obrix_solicitacoes_assinatura_check",
+          "tipo": "c",
           "definicao": "CHECK ((((tipo = 'cancelamento'::text) AND (pagamento_id IS NULL)) OR ((tipo = 'reembolso'::text) AND (pagamento_id IS NOT NULL))))"
         },
         {
           "nome": "obrix_solicitacoes_assinatura_pagamento_id_fkey",
+          "tipo": "f",
           "definicao": "FOREIGN KEY (pagamento_id) REFERENCES pagamentos_assinatura(id)"
         },
         {
           "nome": "obrix_solicitacoes_assinatura_pkey",
+          "tipo": "p",
           "definicao": "PRIMARY KEY (id)"
         },
         {
           "nome": "obrix_solicitacoes_assinatura_status_check",
+          "tipo": "c",
           "definicao": "CHECK ((status = ANY (ARRAY['recebida'::text, 'em_analise'::text, 'concluida'::text, 'indeferida'::text])))"
         },
         {
           "nome": "obrix_solicitacoes_assinatura_tipo_check",
+          "tipo": "c",
           "definicao": "CHECK ((tipo = ANY (ARRAY['cancelamento'::text, 'reembolso'::text])))"
         },
         {
           "nome": "obrix_solicitacoes_assinatura_user_id_fkey",
+          "tipo": "f",
           "definicao": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
         }
       ],
       "indices": [
+        "CREATE UNIQUE INDEX obrix_solicitacoes_assinatura_pkey ON public.obrix_solicitacoes_assinatura USING btree (id)",
         "CREATE UNIQUE INDEX obrix_solic_cancel_unico ON public.obrix_solicitacoes_assinatura USING btree (assinatura_id) WHERE ((tipo = 'cancelamento'::text) AND (status = ANY (ARRAY['recebida'::text, 'em_analise'::text])))",
-        "CREATE UNIQUE INDEX obrix_solic_reembolso_unico ON public.obrix_solicitacoes_assinatura USING btree (pagamento_id) WHERE ((tipo = 'reembolso'::text) AND (status = ANY (ARRAY['recebida'::text, 'em_analise'::text, 'concluida'::text])))",
-        "CREATE UNIQUE INDEX obrix_solicitacoes_assinatura_pkey ON public.obrix_solicitacoes_assinatura USING btree (id)"
+        "CREATE UNIQUE INDEX obrix_solic_reembolso_unico ON public.obrix_solicitacoes_assinatura USING btree (pagamento_id) WHERE ((tipo = 'reembolso'::text) AND (status = ANY (ARRAY['recebida'::text, 'em_analise'::text, 'concluida'::text])))"
+      ],
+      "gatilhos": [
+        "CREATE TRIGGER obrix_hml_cancelamento_ja_programado BEFORE INSERT ON public.obrix_solicitacoes_assinatura FOR EACH ROW WHEN ((new.tipo = 'cancelamento'::text)) EXECUTE FUNCTION obrix_admin_hml.bloquear_cancelamento_repetido()"
       ],
       "politicas": [
         {
           "nome": "obrix_solic_admin_leitura",
+          "modo": "PERMISSIVE",
           "papeis": [
             "authenticated"
           ],
@@ -366,36 +2030,664 @@
         },
         {
           "nome": "obrix_solic_insercao",
+          "modo": "PERMISSIVE",
           "papeis": [
             "authenticated"
           ],
           "usando": null,
-          "checagem": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM perfis p\n  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.empresa_id = obrix_solicitacoes_assinatura.empresa_id) AND (p.papel = 'proprietario'::text)))) AND (EXISTS ( SELECT 1\n   FROM assinaturas a\n  WHERE ((a.id = obrix_solicitacoes_assinatura.assinatura_id) AND (a.empresa_id = obrix_solicitacoes_assinatura.empresa_id) AND (a.plano = ANY (ARRAY['mensal'::text, 'anual'::text]))))) AND ((tipo = 'cancelamento'::text) OR (EXISTS ( SELECT 1\n   FROM pagamentos_assinatura pg\n  WHERE ((pg.id = obrix_solicitacoes_assinatura.pagamento_id) AND (pg.empresa_id = obrix_solicitacoes_assinatura.empresa_id) AND (pg.assinatura_id = obrix_solicitacoes_assinatura.assinatura_id) AND (pg.status = 'aprovado'::text) AND (pg.aplicado_em IS NOT NULL) AND (pg.revertido_em IS NULL))))))",
+          "checagem": "((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM perfis p\n  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.papel = 'proprietario'::text) AND (p.empresa_id = obrix_solicitacoes_assinatura.empresa_id)))) AND (EXISTS ( SELECT 1\n   FROM assinaturas a\n  WHERE ((a.id = obrix_solicitacoes_assinatura.assinatura_id) AND (a.empresa_id = obrix_solicitacoes_assinatura.empresa_id) AND (a.plano = ANY (ARRAY['mensal'::text, 'anual'::text])) AND ((obrix_solicitacoes_assinatura.tipo = 'reembolso'::text) OR (a.status = 'ativo'::text))))) AND ((tipo = 'cancelamento'::text) OR ((tipo = 'reembolso'::text) AND (EXISTS ( SELECT 1\n   FROM pagamentos_assinatura pg\n  WHERE ((pg.id = obrix_solicitacoes_assinatura.pagamento_id) AND (pg.empresa_id = obrix_solicitacoes_assinatura.empresa_id) AND (pg.assinatura_id = obrix_solicitacoes_assinatura.assinatura_id) AND (pg.status = 'aprovado'::text) AND (pg.aplicado_em IS NOT NULL) AND (pg.revertido_em IS NULL)))))))",
           "operacao": "INSERT"
         },
         {
           "nome": "obrix_solic_leitura",
+          "modo": "PERMISSIVE",
           "papeis": [
             "authenticated"
           ],
-          "usando": "(user_id = ( SELECT auth.uid() AS uid))",
+          "usando": "(EXISTS ( SELECT 1\n   FROM perfis p\n  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.papel = 'proprietario'::text) AND (p.empresa_id = obrix_solicitacoes_assinatura.empresa_id))))",
           "checagem": null,
           "operacao": "SELECT"
         }
       ],
+      "md5_definicao": "62709313768162eaf7cb9bc3cfb41e94"
+    },
+    {
+      "esquema": "public",
+      "tabela": "pagamentos_assinatura",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+      "colunas": [
+        {
+          "nome": "id",
+          "tipo": "uuid",
+          "padrao": "gen_random_uuid()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "empresa_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "assinatura_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "provedor",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "metodo",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "plano",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "status",
+          "tipo": "text",
+          "padrao": "'criado'::text",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "valor",
+          "tipo": "numeric(12,2)",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "moeda",
+          "tipo": "text",
+          "padrao": "'BRL'::text",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "idempotency_key",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "provedor_pagamento_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "provedor_preferencia_id",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "checkout_url",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "pix_copia_cola",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "boleto_url",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "vencimento",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "aprovado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "aplicado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "detalhes",
+          "tipo": "jsonb",
+          "padrao": "'{}'::jsonb",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "atualizado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "provedor_recurso_tipo",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "periodo_concedido_inicio",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "periodo_concedido_fim",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "revertido_em",
+          "tipo": "timestamp with time zone",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "pagamentos_assinatura_assinatura_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (assinatura_id) REFERENCES assinaturas(id) ON DELETE CASCADE"
+        },
+        {
+          "nome": "pagamentos_assinatura_empresa_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (empresa_id) REFERENCES empresas(id) ON DELETE CASCADE"
+        },
+        {
+          "nome": "pagamentos_assinatura_idempotency_key_key",
+          "tipo": "u",
+          "definicao": "UNIQUE (idempotency_key)"
+        },
+        {
+          "nome": "pagamentos_assinatura_metodo_check",
+          "tipo": "c",
+          "definicao": "CHECK ((metodo = ANY (ARRAY['pix'::text, 'boleto'::text, 'cartao'::text])))"
+        },
+        {
+          "nome": "pagamentos_assinatura_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (id)"
+        },
+        {
+          "nome": "pagamentos_assinatura_plano_check",
+          "tipo": "c",
+          "definicao": "CHECK ((plano = ANY (ARRAY['mensal'::text, 'anual'::text])))"
+        },
+        {
+          "nome": "pagamentos_assinatura_provedor_recurso_tipo_check",
+          "tipo": "c",
+          "definicao": "CHECK (((provedor_recurso_tipo IS NULL) OR (provedor_recurso_tipo = ANY (ARRAY['payment_link'::text, 'checkout'::text, 'payment'::text, 'pix_qrcode'::text, 'pix_cob'::text]))))"
+        },
+        {
+          "nome": "pagamentos_assinatura_status_check",
+          "tipo": "c",
+          "definicao": "CHECK ((status = ANY (ARRAY['criado'::text, 'pendente'::text, 'processando'::text, 'aprovado'::text, 'rejeitado'::text, 'cancelado'::text, 'expirado'::text, 'reembolsado'::text, 'estornado'::text])))"
+        },
+        {
+          "nome": "pagamentos_assinatura_valor_check",
+          "tipo": "c",
+          "definicao": "CHECK ((valor > (0)::numeric))"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX pagamentos_assinatura_pkey ON public.pagamentos_assinatura USING btree (id)",
+        "CREATE UNIQUE INDEX pagamentos_assinatura_idempotency_key_key ON public.pagamentos_assinatura USING btree (idempotency_key)",
+        "CREATE UNIQUE INDEX pagamentos_assinatura_provedor_pagamento_unique ON public.pagamentos_assinatura USING btree (provedor, provedor_pagamento_id) WHERE (provedor_pagamento_id IS NOT NULL)",
+        "CREATE UNIQUE INDEX pagamentos_assinatura_recurso_unique ON public.pagamentos_assinatura USING btree (provedor, provedor_recurso_tipo, provedor_preferencia_id) WHERE (provedor_preferencia_id IS NOT NULL)",
+        "CREATE INDEX pagamentos_assinatura_assinatura_fk_idx ON public.pagamentos_assinatura USING btree (assinatura_id)",
+        "CREATE INDEX pagamentos_assinatura_empresa_idx ON public.pagamentos_assinatura USING btree (empresa_id, criado_em DESC)",
+        "CREATE INDEX pagamentos_assinatura_empresa_status_idx ON public.pagamentos_assinatura USING btree (empresa_id, status, criado_em DESC)",
+        "CREATE INDEX pagamentos_assinatura_status_idx ON public.pagamentos_assinatura USING btree (status, criado_em DESC)"
+      ],
       "gatilhos": [
-        "CREATE TRIGGER obrix_hml_cancelamento_ja_programado BEFORE INSERT ON public.obrix_solicitacoes_assinatura FOR EACH ROW WHEN ((new.tipo = 'cancelamento'::text)) EXECUTE FUNCTION obrix_admin_hml.bloquear_cancelamento_repetido()"
-      ]
+        "CREATE TRIGGER obrix_hml_validar_emissao_bloco1 BEFORE INSERT ON public.pagamentos_assinatura FOR EACH ROW WHEN (((new.provedor = 'efi'::text) AND (new.status = ANY (ARRAY['criado'::text, 'pendente'::text, 'processando'::text])) AND (new.detalhes @> '{\"serie\": \"bloco1-hml-v1\", \"homologacao_teste\": true}'::jsonb))) EXECUTE FUNCTION private.obrix_hml_validar_emissao_bloco1()"
+      ],
+      "politicas": [
+        {
+          "nome": "pagamentos_assinatura_ver_empresa",
+          "modo": "PERMISSIVE",
+          "papeis": [
+            "authenticated"
+          ],
+          "usando": "(empresa_id = ( SELECT p.empresa_id\n   FROM perfis p\n  WHERE (p.id = ( SELECT auth.uid() AS uid))))",
+          "checagem": null,
+          "operacao": "SELECT"
+        }
+      ],
+      "md5_definicao": "6b89eaa80b060ffe19417dff00a19e8a"
+    },
+    {
+      "esquema": "public",
+      "tabela": "perfis",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+      "colunas": [
+        {
+          "nome": "id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "empresa_id",
+          "tipo": "uuid",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "nome",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "email",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "papel",
+          "tipo": "text",
+          "padrao": "'proprietario'::text",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "atualizado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "perfis_empresa_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (empresa_id) REFERENCES empresas(id) ON DELETE CASCADE"
+        },
+        {
+          "nome": "perfis_id_fkey",
+          "tipo": "f",
+          "definicao": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "nome": "perfis_papel_check",
+          "tipo": "c",
+          "definicao": "CHECK ((papel = ANY (ARRAY['proprietario'::text, 'administrador'::text, 'usuario'::text])))"
+        },
+        {
+          "nome": "perfis_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (id)"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX perfis_pkey ON public.perfis USING btree (id)",
+        "CREATE INDEX perfis_empresa_id_idx ON public.perfis USING btree (empresa_id)"
+      ],
+      "gatilhos": [],
+      "politicas": [
+        {
+          "nome": "perfil_atualizar_proprio",
+          "modo": "PERMISSIVE",
+          "papeis": [
+            "authenticated"
+          ],
+          "usando": "(id = ( SELECT auth.uid() AS uid))",
+          "checagem": "(id = ( SELECT auth.uid() AS uid))",
+          "operacao": "UPDATE"
+        },
+        {
+          "nome": "perfil_ver_proprio",
+          "modo": "PERMISSIVE",
+          "papeis": [
+            "authenticated"
+          ],
+          "usando": "(id = ( SELECT auth.uid() AS uid))",
+          "checagem": null,
+          "operacao": "SELECT"
+        }
+      ],
+      "md5_definicao": "88377aeabb62535404e3821a21e0f4cf"
+    },
+    {
+      "esquema": "public",
+      "tabela": "planos_assinatura",
+      "rls": true,
+      "rls_forcada": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+      "colunas": [
+        {
+          "nome": "codigo",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "nome",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "descricao",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": false,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "valor",
+          "tipo": "numeric(10,2)",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "periodo",
+          "tipo": "text",
+          "padrao": null,
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "ativo",
+          "tipo": "boolean",
+          "padrao": "true",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "destaque",
+          "tipo": "boolean",
+          "padrao": "false",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "ordem",
+          "tipo": "integer",
+          "padrao": "0",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "criado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        },
+        {
+          "nome": "atualizado_em",
+          "tipo": "timestamp with time zone",
+          "padrao": "now()",
+          "obrigatoria": true,
+          "identity": "",
+          "generated": "",
+          "permissoes": null
+        }
+      ],
+      "restricoes": [
+        {
+          "nome": "planos_assinatura_periodo_check",
+          "tipo": "c",
+          "definicao": "CHECK ((periodo = ANY (ARRAY['mensal'::text, 'anual'::text])))"
+        },
+        {
+          "nome": "planos_assinatura_pkey",
+          "tipo": "p",
+          "definicao": "PRIMARY KEY (codigo)"
+        },
+        {
+          "nome": "planos_assinatura_valor_check",
+          "tipo": "c",
+          "definicao": "CHECK ((valor > (0)::numeric))"
+        }
+      ],
+      "indices": [
+        "CREATE UNIQUE INDEX planos_assinatura_pkey ON public.planos_assinatura USING btree (codigo)"
+      ],
+      "gatilhos": [],
+      "politicas": [
+        {
+          "nome": "planos_assinatura_leitura",
+          "modo": "PERMISSIVE",
+          "papeis": [
+            "authenticated"
+          ],
+          "usando": "(ativo = true)",
+          "checagem": null,
+          "operacao": "SELECT"
+        }
+      ],
+      "md5_definicao": "26ab1c28a28f77a45d44e320a3542a28"
     }
   ],
   "rotinas": [
+    {
+      "esquema": "private",
+      "rotina": "obrix_hml_eh_simulado",
+      "parametros": "p_detalhes jsonb",
+      "md5_definicao": "2bef5c4e1fe349abfcdb14a7ad1f4399",
+      "security_definer": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": []
+    },
     {
       "esquema": "obrix_admin_hml",
       "rotina": "autorizado",
       "parametros": "",
       "md5_definicao": "fec965b158e86c5d850a4e70ec8a3a35",
       "security_definer": true,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}",
+      "dependencias": [
+        "auth.uid",
+        "obrix_admin_hml.operadores"
+      ]
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "rotina": "bloquear_cancelamento_repetido",
+      "parametros": "",
+      "md5_definicao": "2216b80ecdd52d3cc6469e6eb2fe7b6d",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres}",
+      "dependencias": [
+        "auth.uid",
+        "obrix_admin_hml.cancelamentos_programados",
+        "public.assinaturas",
+        "public.perfis"
+      ]
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "rotina": "concluir_solicitacoes_cartao",
+      "parametros": "",
+      "md5_definicao": "c120a7181769568e31eeda1722d53521",
+      "security_definer": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.decisoes",
+        "obrix_admin_hml.reservas_reembolso_cobrancas",
+        "private.obrix_hml_eh_simulado",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura"
+      ]
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "rotina": "concluir_solicitacoes_pix",
+      "parametros": "",
+      "md5_definicao": "adb1cb5824464341ad0ee8cbe2231750",
+      "security_definer": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.decisoes",
+        "obrix_admin_hml.devolucoes_pix",
+        "private.obrix_hml_eh_simulado",
+        "private.obrix_hml_pix_devolucoes",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura"
+      ]
     },
     {
       "esquema": "obrix_admin_hml",
@@ -403,15 +2695,49 @@
       "parametros": "p_id uuid, p_status text, p_justificativa text",
       "md5_definicao": "65e676cc12a831667ac0f0a0ac9f88e7",
       "security_definer": true,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}",
+      "dependencias": [
+        "auth.uid",
+        "obrix_admin_hml.autorizado",
+        "obrix_admin_hml.decisoes",
+        "public.obrix_solicitacoes_assinatura"
+      ]
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "rotina": "encerrar_cancelamentos_vencidos",
+      "parametros": "",
+      "md5_definicao": "bcbbb63166884256ab8c46cedab78b26",
+      "security_definer": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.cancelamentos_programados",
+        "obrix_admin_hml.pendencias_conciliacao",
+        "public.assinaturas",
+        "public.pagamentos_assinatura"
+      ]
     },
     {
       "esquema": "obrix_admin_hml",
       "rotina": "finalizar_reembolso",
       "parametros": "p_id uuid",
-      "md5_definicao": "9a87d5777f9580166c8ea5a1c8f28c66",
+      "md5_definicao": "d1debeeaf3dc5d4bfd3da5761b8d2508",
       "security_definer": false,
-      "permissoes": "{postgres=X/postgres,service_role=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.cancelamentos_programados",
+        "obrix_admin_hml.confirmacoes_reembolso",
+        "obrix_admin_hml.decisoes",
+        "obrix_admin_hml.devolucoes_pix",
+        "obrix_admin_hml.planejar_reversao",
+        "obrix_admin_hml.simulacao_legada",
+        "public.assinaturas",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura"
+      ]
     },
     {
       "esquema": "obrix_admin_hml",
@@ -419,7 +2745,25 @@
       "parametros": "",
       "md5_definicao": "d1e4c61c1bb8bdeef267620fa07c9dae",
       "security_definer": true,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}",
+      "dependencias": [
+        "auth.users",
+        "obrix_admin_hml.autorizado",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura",
+        "public.perfis"
+      ]
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "rotina": "planejar_reversao",
+      "parametros": "p_agora timestamp with time zone, p_trial_fim timestamp with time zone, p_permanente boolean, p_periodos tstzrange[]",
+      "md5_definicao": "11372235dc0653c0902f02102aef8920",
+      "security_definer": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": []
     },
     {
       "esquema": "obrix_admin_hml",
@@ -427,7 +2771,17 @@
       "parametros": "p_id uuid",
       "md5_definicao": "673b09846a3daf237df1aa9c44213dee",
       "security_definer": true,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}",
+      "dependencias": [
+        "auth.uid",
+        "obrix_admin_hml.autorizado",
+        "obrix_admin_hml.devolucoes_pix",
+        "private.obrix_hml_eh_simulado",
+        "private.obrix_hml_liquidacoes_v1",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura"
+      ]
     },
     {
       "esquema": "obrix_admin_hml",
@@ -435,7 +2789,83 @@
       "parametros": "p_id uuid, p_justificativa text",
       "md5_definicao": "5f60237e91dd7b38aa6cfbf65dc6f7b7",
       "security_definer": true,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres}",
+      "dependencias": [
+        "auth.uid",
+        "obrix_admin_hml.autorizado",
+        "obrix_admin_hml.cancelamentos_programados",
+        "obrix_admin_hml.decisoes",
+        "public.assinaturas",
+        "public.obrix_solicitacoes_assinatura"
+      ]
+    },
+    {
+      "esquema": "obrix_admin_hml",
+      "rotina": "simulacao_legada",
+      "parametros": "p_detalhes jsonb",
+      "md5_definicao": "aaa5d1b328c90b1e0f244851d6e3d892",
+      "security_definer": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "private.obrix_hml_eh_simulado"
+      ]
+    },
+    {
+      "esquema": "private",
+      "rotina": "obrix_aplicar_pagamento_assinatura_hml_ensaio",
+      "parametros": "p_pagamento_id uuid",
+      "md5_definicao": "5d34e940658091e21b2b66046e9c19af",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres}",
+      "dependencias": [
+        "public.assinaturas",
+        "public.pagamentos_assinatura",
+        "public.planos_assinatura"
+      ]
+    },
+    {
+      "esquema": "private",
+      "rotina": "obrix_hml_recalcular_apos_reversao",
+      "parametros": "p pagamentos_assinatura",
+      "md5_definicao": "6c26d706b7267da3897c9cbdead073ae",
+      "security_definer": false,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.cancelamentos_programados",
+        "private.obrix_hml_liquidacoes_v1",
+        "public.assinaturas",
+        "public.pagamentos_assinatura"
+      ]
+    },
+    {
+      "esquema": "private",
+      "rotina": "obrix_hml_validar_emissao_bloco1",
+      "parametros": "",
+      "md5_definicao": "65b24a14e0fb908580554a4d3cd90f17",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres}",
+      "dependencias": [
+        "public.assinaturas",
+        "public.pagamentos_assinatura"
+      ]
+    },
+    {
+      "esquema": "private",
+      "rotina": "obrix_reverter_pagamento_assinatura_hml_ensaio",
+      "parametros": "p_pagamento_id uuid, p_motivo text",
+      "md5_definicao": "597218b03011d8197e35cc7f8cf69415",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres}",
+      "dependencias": [
+        "public.assinaturas",
+        "public.pagamentos_assinatura"
+      ]
     },
     {
       "esquema": "public",
@@ -443,7 +2873,11 @@
       "parametros": "",
       "md5_definicao": "44b8e992b6d5a57d4d9a0762fa46b842",
       "security_definer": false,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.autorizado"
+      ]
     },
     {
       "esquema": "public",
@@ -451,7 +2885,11 @@
       "parametros": "p_id uuid, p_status text, p_justificativa text",
       "md5_definicao": "750bd3d67b350106b5260b081459fc27",
       "security_definer": false,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.decidir"
+      ]
     },
     {
       "esquema": "public",
@@ -459,7 +2897,12 @@
       "parametros": "p_id uuid",
       "md5_definicao": "4059d5a0c94919be3d9960d4eec8009a",
       "security_definer": false,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.autorizado",
+        "obrix_admin_hml.decisoes"
+      ]
     },
     {
       "esquema": "public",
@@ -467,7 +2910,201 @@
       "parametros": "",
       "md5_definicao": "47ac5fab2c5094f42cc3157d89833236",
       "security_definer": false,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.listar"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_admin_listar_v2",
+      "parametros": "",
+      "md5_definicao": "bc5a26dcd223a692492369568a08c5c1",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.comprovantes_boleto",
+        "obrix_admin_hml.listar",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_aplicar_pagamento_assinatura",
+      "parametros": "p_pagamento_id uuid",
+      "md5_definicao": "0642a328baf0fa9225c07570da0aa0c5",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "private.obrix_aplicar_pagamento_assinatura_hml_ensaio"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_boleto_comprovante",
+      "parametros": "p_id uuid, p_referencia text, p_centavos integer, p_pdf text",
+      "md5_definicao": "e0eea2818b78257b9ad7694967989867",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "auth.uid",
+        "obrix_admin_hml.autorizado",
+        "obrix_admin_hml.comprovantes_boleto",
+        "public.obrix_hml_preparar_reembolso_cobranca",
+        "public.obrix_solicitacoes_assinatura"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_boleto_conciliar",
+      "parametros": "p_id uuid, p_referencia_extrato text, p_centavos_extrato integer",
+      "md5_definicao": "151f0d4384090fe6e64b324756150236",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "auth.uid",
+        "obrix_admin_hml.autorizado",
+        "obrix_admin_hml.comprovantes_boleto",
+        "obrix_admin_hml.decisoes",
+        "private.obrix_hml_recalcular_apos_reversao",
+        "public.obrix_hml_preparar_reembolso_cobranca",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_boleto_ler_comprovante",
+      "parametros": "p_id uuid",
+      "md5_definicao": "4d7b6e20069db40689fef18198a2c8bf",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.autorizado",
+        "obrix_admin_hml.comprovantes_boleto"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_efi_cron_autorizar",
+      "parametros": "p_token text",
+      "md5_definicao": "09efddf1bc4740b10b07f83f16c38637",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "auth.role",
+        "vault.decrypted_secrets"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_efi_finalizar_notificacao",
+      "parametros": "p_token text, p_erro text",
+      "md5_definicao": "60a7d5732b072e0ecd5d36594893682a",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "private.obrix_hml_efi_cobrancas_inbox"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_efi_listar_notificacoes_pendentes",
+      "parametros": "p_limite integer",
+      "md5_definicao": "a7c32124c1895b87039159e77ef4c000",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "private.obrix_hml_efi_cobrancas_inbox"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_efi_reservar_notificacao",
+      "parametros": "p_token text",
+      "md5_definicao": "89dedb04ae9bb4dd306bbcabd0e50dab",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "private.obrix_hml_efi_cobrancas_inbox"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_estado_efi_v1",
+      "parametros": "p_id uuid, p_empresa uuid, p_cobranca text, p_estado text",
+      "md5_definicao": "0f6aeb20be6578dfd0a3c86fb05a2245",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "private.obrix_hml_eh_simulado",
+        "private.obrix_hml_pix_devolucoes",
+        "private.obrix_hml_recalcular_apos_reversao",
+        "public.pagamentos_assinatura"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_inbox_pix_receber",
+      "parametros": "p_txid text, p_end_to_end_id text, p_valor numeric",
+      "md5_definicao": "8796299ea0fc1ad66ec20896d4362f36",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "auth.role",
+        "private.obrix_hml_eh_simulado",
+        "private.pagamento_eventos",
+        "public.pagamentos_assinatura"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_liquidar_v1",
+      "parametros": "p_id uuid, p_empresa uuid, p_origem text, p_cobranca text, p_referencia text, p_centavos integer, p_moeda text, p_status text",
+      "md5_definicao": "ec1f1e21bbac8e1e3b1f3d83695bd44a",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "private.obrix_hml_eh_simulado",
+        "private.obrix_hml_liquidacoes_v1",
+        "private.obrix_hml_pix_devolucoes",
+        "public.assinaturas",
+        "public.pagamentos_assinatura",
+        "public.planos_assinatura"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_pix_conciliar_multiplas",
+      "parametros": "p_id uuid, p_justificativa text",
+      "md5_definicao": "7f49f7e575f46495ff5b7306f03cba08",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "auth.uid",
+        "obrix_admin_hml.autorizado",
+        "obrix_admin_hml.decisoes",
+        "obrix_admin_hml.devolucoes_pix",
+        "private.obrix_hml_eh_simulado",
+        "private.obrix_hml_pix_devolucoes",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura"
+      ]
     },
     {
       "esquema": "public",
@@ -475,7 +3112,29 @@
       "parametros": "p_id uuid",
       "md5_definicao": "9ecc43ec71fa4394038b7028a045d9c5",
       "security_definer": false,
-      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.preparar_pix"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_preparar_reembolso_cobranca",
+      "parametros": "p_solicitacao uuid",
+      "md5_definicao": "96d1b338c2adcf9545cd1f1e07f005bd",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "auth.uid",
+        "obrix_admin_hml.autorizado",
+        "obrix_admin_hml.reservas_reembolso_cobrancas",
+        "private.obrix_hml_eh_simulado",
+        "private.obrix_hml_liquidacoes_v1",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura"
+      ]
     },
     {
       "esquema": "public",
@@ -483,7 +3142,55 @@
       "parametros": "p_id uuid, p_justificativa text",
       "md5_definicao": "c251dce5c240c534f47474572dc5ca50",
       "security_definer": false,
-      "permissoes": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}"
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres,authenticated=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.programar_cancelamento"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_registrar_devolucoes_pix",
+      "parametros": "p_id uuid, p_empresa uuid, p_txid text, p_e2eid text, p_devolucoes jsonb",
+      "md5_definicao": "751cc5ec10a843564e7651dc2af72b8a",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "private.obrix_hml_eh_simulado",
+        "private.obrix_hml_liquidacoes_v1",
+        "private.obrix_hml_pix_devolucoes",
+        "public.obrix_hml_estado_efi_v1",
+        "public.pagamentos_assinatura"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_reservar_envio_cartao",
+      "parametros": "p_solicitacao uuid, p_operador uuid",
+      "md5_definicao": "41bf5540a4234d0874f68f3a823c6e51",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "obrix_admin_hml.operadores",
+        "obrix_admin_hml.reservas_reembolso_cobrancas",
+        "private.obrix_hml_eh_simulado",
+        "public.obrix_solicitacoes_assinatura",
+        "public.pagamentos_assinatura"
+      ]
+    },
+    {
+      "esquema": "public",
+      "rotina": "obrix_hml_reverter_pagamento_assinatura",
+      "parametros": "p_pagamento_id uuid, p_motivo text",
+      "md5_definicao": "2a8edb5542960a7dcb6ccca804fe6896",
+      "security_definer": true,
+      "dono": "postgres",
+      "permissoes": "{postgres=X/postgres,service_role=X/postgres}",
+      "dependencias": [
+        "private.obrix_reverter_pagamento_assinatura_hml_ensaio"
+      ]
     }
   ]
 }

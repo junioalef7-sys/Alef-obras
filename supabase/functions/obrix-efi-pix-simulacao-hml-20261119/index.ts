@@ -1,3 +1,4 @@
+import { corsHeadersFor } from '../_shared/cors-hml.mjs'
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 
@@ -7,16 +8,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 const HML_REF='xavwkfgrnowmusbkbiea'
 const PIX='https://pix-h.api.efipay.com.br'
 const AMOUNT='1.00'
-const cors={
-  'Access-Control-Allow-Origin':'*',
-  'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info',
-  'Access-Control-Allow-Methods':'POST,OPTIONS',
-  'Cache-Control':'no-store'
-}
 const env=(key:string)=>String(Deno.env.get(key)||'').trim()
-function result(body:unknown,status=200){
-  return new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json; charset=utf-8'}})
-}
 const multiline=(s:string)=>s.replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n').replace(/\r\n/g,'\n')
 function certificado():string{
   const b64=env('EFI_PIX_CERT_B64')
@@ -45,14 +37,14 @@ function errorCategory(status:number):string{
   return 'efi_resposta_inesperada'
 }
 async function efirequest(client:Deno.HttpClient,token:string,method:string,path:string,body?:unknown){
-  const init={
+  const init: RequestInit & { client: Deno.HttpClient } = {
     method,client,
     headers:{
       Authorization:'Bearer '+token,
       Accept:'application/json',
       'Content-Type':'application/json',
     },
-    signal:AbortSignal.timeout(12000),
+    redirect: 'error', signal: AbortSignal.timeout(12000),
     ...(body!==undefined?{body:JSON.stringify(body)}:{})
   }
   const response=await fetch(PIX+path,init)
@@ -68,7 +60,14 @@ function validateCharge(d:any,txid:string){
   return {ok:true,estado:status,confirmacaoSimulada:status==='CONCLUIDA'}
 }
 Deno.serve(async (req:Request)=>{
-  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors})
+  const cors = corsHeadersFor(req)
+  if (!cors) return new Response('Origem não permitida', {
+    status: 403, headers: { 'Vary': 'Origin', 'Cache-Control': 'no-store' },
+  })
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  const result = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' },
+  })
   if(req.method!=='POST')return result({ok:false,erro:'Método não permitido'},405)
   const url=env('SUPABASE_URL'),serviceKey=env('SUPABASE_SERVICE_ROLE_KEY')
   let host=''
@@ -110,7 +109,7 @@ Deno.serve(async (req:Request)=>{
         method:'POST',client,
         headers:{Authorization:'Basic '+btoa(id+':'+secret),'Content-Type':'application/json',Accept:'application/json'},
         body:JSON.stringify({grant_type:'client_credentials'}),
-        signal:AbortSignal.timeout(12000)
+        redirect: 'error', signal: AbortSignal.timeout(12000)
       })
       const data=await auth.json().catch(()=>null)
       if(!auth.ok||!data?.access_token)

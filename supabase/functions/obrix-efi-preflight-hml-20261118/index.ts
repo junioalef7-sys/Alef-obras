@@ -1,3 +1,4 @@
+import { corsHeadersFor } from '../_shared/cors-hml.mjs'
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
@@ -6,17 +7,6 @@ import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 const REF = "xavwkfgrnowmusbkbiea";
 const PIX_HOST = "https://pix-h.api.efipay.com.br";
 const COB_HOST = "https://cobrancas-h.api.efipay.com.br";
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Cache-Control": "no-store"
-};
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" }
-  });
-}
 function env(name: string) { return String(Deno.env.get(name) || "").trim(); }
 function onlySandbox(raw: string, expected: string) {
   try {
@@ -28,7 +18,14 @@ function onlySandbox(raw: string, expected: string) {
   } catch { return false; }
 }
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  const cors = corsHeadersFor(req, 'GET, POST, OPTIONS')
+  if (!cors) return new Response('Origem não permitida', {
+    status: 403, headers: { 'Vary': 'Origin', 'Cache-Control': 'no-store' },
+  })
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' },
+  })
   if (req.method !== "GET" && req.method !== "POST") return json({ ok: false, error: "Método não permitido." }, 405);
 
   const url = env("SUPABASE_URL");

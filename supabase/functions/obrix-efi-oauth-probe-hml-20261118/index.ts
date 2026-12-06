@@ -1,3 +1,4 @@
+import { corsHeadersFor } from '../_shared/cors-hml.mjs'
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 import { X509Certificate, createPrivateKey, createPublicKey } from 'node:crypto'
@@ -7,16 +8,7 @@ import { X509Certificate, createPrivateKey, createPublicKey } from 'node:crypto'
 const HML_REF='xavwkfgrnowmusbkbiea'
 const PIX='https://pix-h.api.efipay.com.br'
 const COB='https://cobrancas-h.api.efipay.com.br'
-const cors={
-  'Access-Control-Allow-Origin':'*',
-  'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info',
-  'Access-Control-Allow-Methods':'POST,OPTIONS',
-  'Cache-Control':'no-store'
-}
 type Resultado={ok:boolean;estado:string}
-function respond(body:unknown,status=200){
-  return new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json; charset=utf-8'}})
-}
 const env=(name:string)=>String(Deno.env.get(name)||'').trim()
 const pem=(name:string)=>env(name).replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n').replace(/\r\n/g,'\n')
 function certificadoPix(){
@@ -120,7 +112,7 @@ async function testarPix():Promise<Resultado>{
         Accept:'application/json'
       },
       body:JSON.stringify({grant_type:'client_credentials'}),
-      signal:AbortSignal.timeout(12000)
+      redirect: 'error', signal: AbortSignal.timeout(12000)
     })
     etapa='interpretar_resposta_oauth'
     if(!resp.ok)return {ok:false,estado:classify(resp.status)}
@@ -151,7 +143,7 @@ async function testarCobrancas():Promise<Resultado>{
         Accept:'application/json'
       },
       body:JSON.stringify({grant_type:'client_credentials'}),
-      signal:AbortSignal.timeout(12000)
+      redirect: 'error', signal: AbortSignal.timeout(12000)
     })
     if(!resp.ok)return {ok:false,estado:classify(resp.status)}
     const data=await resp.json().catch(()=>null)
@@ -161,7 +153,14 @@ async function testarCobrancas():Promise<Resultado>{
   }catch(e){return failFromError(e)}
 }
 Deno.serve(async(req:Request)=>{
-  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors})
+  const cors = corsHeadersFor(req)
+  if (!cors) return new Response('Origem não permitida', {
+    status: 403, headers: { 'Vary': 'Origin', 'Cache-Control': 'no-store' },
+  })
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  const respond = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' },
+  })
   if(req.method!=='POST')return respond({ok:false,erro:'Método não permitido'},405)
   const url=env('SUPABASE_URL'),service=env('SUPABASE_SERVICE_ROLE_KEY')
   let host=''

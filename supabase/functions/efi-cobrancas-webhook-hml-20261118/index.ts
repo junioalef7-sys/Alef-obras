@@ -29,7 +29,7 @@ async function authToken(base: string) {
     method: 'POST',
     headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ grant_type: 'client_credentials' }),
-    signal: AbortSignal.timeout(12000),
+    redirect: 'error', signal: AbortSignal.timeout(12000),
   })
   const d = await r.json().catch(() => ({}))
   if (!r.ok || !d?.access_token) throw new Error(`Falha na autenticação Efí Cobranças (${r.status}).`)
@@ -55,7 +55,7 @@ async function extractNotification(req: Request): Promise<{ token: string; tooLa
       const { done, value } = await reader.read()
       if (done) break
       if (value.length > MAX_BODY - size) {
-        await reader.cancel()
+        await reader.cancel().catch(() => {})
         return { token: '', tooLarge: true }
       }
       buffer.set(value, size)
@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
     const base = baseUrl(), token = await authToken(base)
     const r = await fetch(`${base}/v1/notification/${encodeURIComponent(notification)}`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(12000),
+      redirect: 'error', signal: AbortSignal.timeout(12000),
     })
     const d = await r.json().catch(() => ({}))
     if (!r.ok || !Array.isArray(d?.data)) throw new Error('Falha ao validar notificação no provedor Efí')
@@ -159,7 +159,7 @@ Deno.serve(async (req: Request) => {
       if (p.detalhes?.serie === 'bloco1-hml-v1' && p.detalhes?.homologacao_teste === true) {
         const detail = await fetch(`${base}/v1/charge/${encodeURIComponent(chargeId)}`, {
           headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-          signal: AbortSignal.timeout(12000),
+          redirect: 'error', signal: AbortSignal.timeout(12000),
         })
         if (!detail.ok) throw new Error('Consulta financeira indisponível')
         const detailBody = await detail.json().catch(() => null)

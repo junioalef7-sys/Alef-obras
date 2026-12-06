@@ -37,6 +37,28 @@ async function authorizedRelay(req:Request,body:Uint8Array,secret:string){
   const calculated=new Uint8Array(await crypto.subtle.sign('HMAC',key,message))
   return equalConstantTime(calculated,hexToBytes(rawSignature.slice(7))!)
 }
+async function readBoundedBody(req: Request): Promise<Uint8Array | null> {
+  const reader = req.body?.getReader()
+  if (!reader) return null
+  const buffer = new Uint8Array(MAX_BODY)
+  let size = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value.byteLength > MAX_BODY - size) {
+        await reader.cancel().catch(() => {})
+        return null
+      }
+      buffer.set(value, size)
+      size += value.byteLength
+    }
+    return buffer.subarray(0, size)
+  } finally {
+    reader.releaseLock()
+  }
+}
+
 Deno.serve(async (req:Request)=>{
   if(req.method!=='POST')return send({ok:false,erro:'metodo_invalido'},405)
   const serverUrl=String(Deno.env.get('SUPABASE_URL')||'')
@@ -53,8 +75,8 @@ Deno.serve(async (req:Request)=>{
     return send({ok:false,erro:'rota_invalida'},404)
   if(Number(req.headers.get('content-length')||0)>MAX_BODY)
     return send({ok:false,erro:'corpo_grande'},413)
-  const raw=new Uint8Array(await req.arrayBuffer())
-  if(raw.length===0||raw.length>MAX_BODY)
+  const raw = await readBoundedBody(req)
+  if (!raw?.length)
     return send({ok:false,erro:'corpo_invalido'},413)
   if(!await authorizedRelay(req,raw,secret))
     return send({ok:false,erro:'relay_nao_autenticado'},401)

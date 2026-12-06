@@ -87,6 +87,23 @@ begin
   set local role authenticated;
   select * into strict r_pix from public.obrix_hml_preparar_devolucao_pix(s);
   reset role;
+  -- N5. Uma devolução de valor integral não pode ser conciliada como múltiplas parciais.
+  begin
+    perform public.obrix_hml_registrar_devolucoes_pix(p1,e,tx1,e2e1,
+      jsonb_build_array(jsonb_build_object('id',r_pix.devolucao_id,'status','DEVOLVIDO','centavos',3990)));
+    set local role authenticated;
+    begin
+      perform public.obrix_hml_pix_conciliar_multiplas(s,'Apenas uma devolução de valor integral');
+      raise exception 'Devolução única tratada como múltipla';
+    exception when raise_exception then
+      if sqlerrm <> 'Soma confirmada de devoluções Pix divergente' then raise; end if;
+    end;
+    reset role;
+    if (select status from public.obrix_solicitacoes_assinatura where id=s)<>'em_analise'
+       or exists(select 1 from obrix_admin_hml.decisoes where solicitacao_id=s)
+    then raise exception 'Conciliação recusada produziu efeito'; end if;
+    raise sqlstate 'Z0902';
+  exception when sqlstate 'Z0902' then null; end;
   perform public.obrix_hml_registrar_devolucoes_pix(p1, e, tx1, e2e1, jsonb_build_array(jsonb_build_object('id', 'pA', 'status', 'DEVOLVIDO', 'centavos', 1000)));
   perform public.obrix_hml_registrar_devolucoes_pix(p1, e, tx1, e2e1, jsonb_build_array(jsonb_build_object('id', r_pix.devolucao_id, 'status', 'DEVOLVIDO', 'centavos', 2990)));
   -- Automação estrita mantém em análise por divergência com reserva 1:1.
@@ -133,4 +150,67 @@ begin
     raise exception 'M3 falhou: pendência de conciliação não registrada ou duplicada';
   end if;
 end $audit_b2$;
+
+-- N5. Exercita a RPC legada com o mesmo papel do serviço. Dados sintéticos internos sob ROLLBACK.
+do $legado$
+declare
+  op uuid; empresa uuid; assinatura uuid; pagamento uuid; pedido uuid; programado uuid;
+  devolucao text; e2e text; marcador jsonb; resultado jsonb; antes jsonb;
+begin
+  select user_id into strict op from obrix_admin_hml.operadores order by user_id limit 1;
+  insert into public.empresas(nome) values ('HML N5 ROLLBACK') returning id into empresa;
+  insert into public.assinaturas(empresa_id,plano,status)
+    values(empresa,'permanente','cancelado') on conflict (empresa_id) do update
+    set plano='permanente',status='cancelado' returning id into assinatura;
+  select to_jsonb(a) into antes from public.assinaturas a where a.id=assinatura;
+  devolucao := replace(gen_random_uuid()::text,'-','');
+  e2e := 'E' || left(devolucao,31);
+  insert into public.pagamentos_assinatura(empresa_id,assinatura_id,provedor,metodo,plano,valor,idempotency_key,provedor_pagamento_id,status,aplicado_em,detalhes)
+    values(empresa,assinatura,'efi','pix','mensal',39.90,gen_random_uuid()::text,e2e,'aprovado',now(),'{"homologacao_teste":true}') returning id into pagamento;
+  insert into public.obrix_solicitacoes_assinatura(user_id,empresa_id,assinatura_id,pagamento_id,tipo,status)
+    values(op,empresa,assinatura,pagamento,'reembolso','em_analise') returning id into pedido;
+  insert into obrix_admin_hml.devolucoes_pix(solicitacao_id,pagamento_id,devolucao_id,e2eid,valor,operador_id)
+    values(pedido,pagamento,devolucao,e2e,39.90,op);
+  insert into obrix_admin_hml.confirmacoes_reembolso(solicitacao_id,pagamento_id,devolucao_id,e2eid,valor)
+    values(pedido,pagamento,devolucao,e2e,39.90);
+  for marcador in select value from jsonb_array_elements('["false",0,null,true]'::jsonb) loop
+    update public.pagamentos_assinatura set detalhes=jsonb_build_object('homologacao_teste',true,'simulado',marcador) where id=pagamento;
+    set local role service_role;
+    begin
+      perform obrix_admin_hml.finalizar_reembolso(pedido);
+      raise exception 'Marcador inválido aceito';
+    exception when raise_exception then
+      if sqlerrm <> 'Pagamento comercial de ensaio incompatível' then raise; end if;
+    end;
+    reset role;
+    if exists (select 1 from obrix_admin_hml.decisoes where solicitacao_id=pedido)
+       or not exists (select 1 from public.pagamentos_assinatura where id=pagamento and revertido_em is null)
+    then raise exception 'Efeito de marcador inválido'; end if;
+  end loop;
+  update public.pagamentos_assinatura set detalhes='{"homologacao_teste":true,"simulado":false}' where id=pagamento;
+  -- A subtransação valida o limite do cancelamento e é revertida antes da prova do plano permanente.
+  begin
+    update public.assinaturas set plano='anual',status='ativo',trial_fim=now() - interval '1 day',
+      trial_inicio=now() - interval '8 days' where id=assinatura;
+    insert into public.pagamentos_assinatura(empresa_id,assinatura_id,provedor,metodo,plano,valor,idempotency_key,status,aplicado_em,periodo_concedido_inicio,periodo_concedido_fim)
+      values(empresa,assinatura,'efi','pix','mensal',39.90,gen_random_uuid()::text,'aprovado',now()-interval '1 day',now()-interval '1 day',now()+interval '29 days');
+    insert into public.obrix_solicitacoes_assinatura(user_id,empresa_id,assinatura_id,tipo,status)
+      values(op,empresa,assinatura,'cancelamento','concluida') returning id into programado;
+    insert into obrix_admin_hml.cancelamentos_programados(solicitacao_id,assinatura_id,operador_id,acesso_ate,justificativa)
+      values(programado,assinatura,op,now()+interval '8 days','Limite de teste HML N1');
+    set local role service_role;
+    resultado := obrix_admin_hml.finalizar_reembolso(pedido);
+    reset role;
+    if not exists (select 1 from public.assinaturas where id=assinatura and plano='mensal' and status='ativo'
+      and periodo_fim=now()+interval '8 days') then raise exception 'Cancelamento ignorado no fluxo legado'; end if;
+    raise sqlstate 'Z0901';
+  exception when sqlstate 'Z0901' then null; end;
+  set local role service_role;
+  resultado := obrix_admin_hml.finalizar_reembolso(pedido);
+  if resultado->>'acao' is distinct from 'preservar_permanente' or resultado->>'finalizado' is distinct from 'true'
+    or obrix_admin_hml.finalizar_reembolso(pedido) is distinct from resultado then raise exception 'Reversão legada incorreta'; end if;
+  reset role;
+  if (select to_jsonb(a) from public.assinaturas a where a.id=assinatura) is distinct from antes
+    or (select count(*) from obrix_admin_hml.decisoes where solicitacao_id=pedido) <> 1 then raise exception 'Permanente ou histórico alterado'; end if;
+end $legado$;
 rollback;

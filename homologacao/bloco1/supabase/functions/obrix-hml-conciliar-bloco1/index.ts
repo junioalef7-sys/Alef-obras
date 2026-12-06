@@ -32,7 +32,7 @@ async function oauth() {
       'Accept': 'application/json',
     },
     body: JSON.stringify({ grant_type: 'client_credentials' }),
-    signal: AbortSignal.timeout(12000),
+    redirect: 'error', signal: AbortSignal.timeout(12000),
   })
   if (!r.ok) throw Error('autenticacao_efi_rejeitada')
   const d = await r.json().catch(() => null)
@@ -45,7 +45,7 @@ async function consultar(token: string, chargeId: string) {
   const r = await fetch(BASE + '/v1/charge/' + encodeURIComponent(chargeId), {
     method: 'GET',
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-    signal: AbortSignal.timeout(12000),
+    redirect: 'error', signal: AbortSignal.timeout(12000),
   })
   if (!r.ok) throw Error('consulta_efi_http_' + r.status)
   const body = await r.json().catch(() => null)
@@ -77,7 +77,7 @@ async function pixToken(base: string, client: Deno.HttpClient) {
     client,
     headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ grant_type: 'client_credentials' }),
-    signal: AbortSignal.timeout(12000),
+    redirect: 'error', signal: AbortSignal.timeout(12000),
   })
   const d = await r.json().catch(() => ({}))
   if (!r.ok || !d?.access_token) throw new Error(`Falha na autenticação Efí (${r.status}).`)
@@ -87,7 +87,7 @@ async function getCharge(base: string, client: Deno.HttpClient, accessToken: str
   const r = await fetch(`${base}/v2/cob/${encodeURIComponent(txid)}`, {
     client,
     headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
-    signal: AbortSignal.timeout(12000),
+    redirect: 'error', signal: AbortSignal.timeout(12000),
   })
   const d = await r.json().catch(() => ({}))
   return { r, d }

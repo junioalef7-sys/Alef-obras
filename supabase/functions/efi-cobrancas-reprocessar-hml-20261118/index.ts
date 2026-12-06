@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
           'x-obrix-webhook-hmac': hmac,
         },
         body: new URLSearchParams({ notification: token }),
-        signal: AbortSignal.timeout(12000),
+        redirect: 'error', signal: AbortSignal.timeout(12000),
       })
       if (r.status >= 200 && r.status < 300) processados++
       else falhas++

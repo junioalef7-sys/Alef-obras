@@ -1,12 +1,18 @@
+import { corsHeadersFor } from '../_shared/cors-hml.mjs'
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import {createClient} from 'npm:@supabase/supabase-js@2.118.0'
 const base='https://pix-h.api.efipay.com.br'
-const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'}
-const out=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers})
 function env(k:string){const v=(Deno.env.get(k)||'').trim();if(!v)throw Error('Configuração indisponível');return v}
 const cents=(v:unknown)=>{const s=String(v);if(!/^\d+(\.\d{1,2})?$/.test(s))throw Error('Valor inválido');const n=Math.round(Number(s)*100);if(!Number.isSafeInteger(n)||n<0)throw Error('Valor inválido');return n}
 Deno.serve(async req=>{
- if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
+  const cors = corsHeadersFor(req)
+  if (!cors) return new Response('Origem não permitida', {
+    status: 403, headers: { 'Vary': 'Origin', 'Cache-Control': 'no-store' },
+  })
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  const out = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' },
+  })
  if(req.method!=='POST')return out({error:'Método não permitido'},405)
  if(Deno.env.get('SUPABASE_URL')!=='https://xavwkfgrnowmusbkbiea.supabase.co'||Deno.env.get('EFI_PIX_BASE_URL')!==base)return out({error:'Ambiente não autorizado'},503)
  const bearer=req.headers.get('Authorization')||''
