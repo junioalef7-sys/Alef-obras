@@ -16,7 +16,7 @@ const cobrancas = 'https://cobrancas-h.api.efipay.com.br'
 const sha = (algorithm, value) => createHash(algorithm).update(value).digest('hex')
 const folders = ['supabase/functions', 'homologacao/bloco1/supabase/functions', 'homologacao/bloco2/supabase/functions']
 const entries = folders.flatMap(dir => fs.readdirSync(path.join(root, dir), {recursive:true})
-  .filter(file => /\/index\.ts(?:\.in)?$/.test(file))
+  .map(file => file.replaceAll('\\', '/')).filter(file => /\/index\.ts(?:\.in)?$/.test(file))
   .map(file => dir + '/' + file))
 const finance = entries.filter(file => !file.includes('obrix-delete-account'))
 const archive = 'homologacao/bloco2/supabase/arquivo-hml/'
@@ -38,7 +38,7 @@ test('N1 • Todas as chamadas literais das funções e referências dos dois bl
     for (const file of fs.readdirSync(path.join(root, dir), {recursive:true}).filter(f => /\.(?:ts|ts\.in|mjs)$/.test(f))) {
       const code = read(dir + '/' + file)
       for (const [, name] of code.matchAll(/\.rpc\(\s*['"](obrix_\w+)['"]/g)) {
-        if (file.startsWith('obrix-delete-account/') && name === 'obrix_consultar_exclusao_v1') {
+        if (file.replaceAll('\\', '/').startsWith('obrix-delete-account/') && name === 'obrix_consultar_exclusao_v1') {
           assert.match(read('database/obrix_hml_journal_exclusao_retomavel_20261116.sql'), /create or replace function obrix_seg_hml_20261116\.obrix_consultar_exclusao_v1\(/i)
         } else assert.ok(routines.has('public.' + name), name)
       }
